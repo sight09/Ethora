@@ -56,7 +56,7 @@ export async function PATCH(
     if (Array.isArray(body.brackets)) {
       finalBrackets = body.brackets;
     }
-    // Option B: Single match score update payload { matchId, score1, score2, winnerParticipantId }
+    // Option B: Match Room or Score update payload
     else if (body.matchId) {
       interface MatchParticipant {
         id: string;
@@ -70,12 +70,25 @@ export async function PATCH(
         status?: string;
         participant1?: MatchParticipant;
         participant2?: MatchParticipant;
+        roomCode?: string;
+        roomPassword?: string;
+        instructions?: string;
+        readyParticipants?: string[];
+        claimedScore1?: number;
+        claimedScore2?: number;
+        claimedByTag?: string;
         [key: string]: unknown;
       }
 
       const currentBrackets: BracketItem[] = JSON.parse(tournament.brackets || "[]");
       finalBrackets = currentBrackets.map((m) => {
         if (m.id === body.matchId) {
+          if (body.matchRoomUpdates) {
+            return {
+              ...m,
+              ...body.matchRoomUpdates,
+            };
+          }
           const p1Won = m.participant1?.id === body.winnerParticipantId;
           const p2Won = m.participant2?.id === body.winnerParticipantId;
           return {

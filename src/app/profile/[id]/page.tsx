@@ -4,16 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  Trophy,
   ShieldCheck,
   MapPin,
-  Flame,
-  Award,
-  Layers,
   Gamepad2,
-  Calendar,
   Share2,
-  CheckCircle2,
   ArrowLeft,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
@@ -93,6 +87,15 @@ export default function DynamicGamerProfilePage() {
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   Verified Athlete
                 </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold border ${
+                    (profile.trustScore ?? 100) >= 85
+                      ? "bg-cyan-500/10 text-cyan-300 border-cyan-500/30"
+                      : "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                  }`}
+                >
+                  {profile.trustScore ?? 100}% Trust Score
+                </span>
               </div>
 
               <p className="text-base text-slate-300 font-medium">{profile.realName}</p>
@@ -103,6 +106,16 @@ export default function DynamicGamerProfilePage() {
                   {profile.location.communityName} • {profile.location.woredaName}, {profile.location.regionName}
                 </span>
                 <span className="inline-block w-4 h-2 rounded-sm ethiopia-flag-stripe" />
+                {profile.universityName && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
+                    🎓 {profile.universityName}
+                  </span>
+                )}
+                {profile.lookingForSquad && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
+                    ● Looking for Squad
+                  </span>
+                )}
               </div>
             </div>
           </div>

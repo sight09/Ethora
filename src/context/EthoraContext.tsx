@@ -8,6 +8,7 @@ import {
   Organization,
   TournamentRegistration,
   BracketMatch,
+  DisputeReport,
   INITIAL_GAMERS,
   INITIAL_TOURNAMENTS,
   INITIAL_TEAMS,
@@ -65,6 +66,7 @@ interface EthoraContextType {
   gamers: GamerProfile[];
   teams: Team[];
   organizations: Organization[];
+  disputes: DisputeReport[];
   notifications: NotificationItem[];
   unreadNotificationCount: number;
   markAllNotificationsRead: () => void;
@@ -83,7 +85,8 @@ interface EthoraContextType {
   updateRegistrationStatus: (
     tournamentId: string,
     registrationId: string,
-    newStatus: "approved" | "rejected" | "waitlisted"
+    newStatus: "approved" | "rejected" | "waitlisted",
+    verifyPayment?: boolean
   ) => void;
   createTournament: (newTournament: Omit<Tournament, "id" | "registeredCount" | "registrations">) => string;
   updateBracketMatch: (
@@ -93,6 +96,15 @@ interface EthoraContextType {
     score2: number,
     winnerParticipantId: string
   ) => void;
+  updateMatchRoom: (
+    tournamentId: string,
+    matchId: string,
+    updates: Partial<BracketMatch>
+  ) => void;
+  generateTournamentBracket: (tournamentId: string) => void;
+  // Fair Play & Disputes
+  submitDispute: (dispute: Omit<DisputeReport, "id" | "status" | "createdAt">) => Promise<boolean>;
+  resolveDispute: (disputeId: string, status: "upheld" | "dismissed", resolutionNotes?: string) => void;
   // Gamer Actions
   updateGamerProfile: (gamerId: string, updates: Partial<GamerProfile>) => void;
   connectGameAccount: (
@@ -103,8 +115,19 @@ interface EthoraContextType {
     platform: "PC" | "Mobile" | "Console",
     platformId: string
   ) => void;
-  // Team Actions
-  createTeam: (name: string, tag: string, gameId: string, gameName: string) => string;
+  // Team & Squad Finder Actions
+  createTeam: (
+    name: string,
+    tag: string,
+    gameId: string,
+    gameName: string,
+    universityId?: string,
+    universityName?: string,
+    neededRoles?: string[]
+  ) => string;
+  requestToJoinTeam: (teamId: string, role: string, message: string) => void;
+  respondToTeamRequest: (teamId: string, requestId: string, status: "approved" | "rejected") => void;
+  toggleTeamRecruiting: (teamId: string) => void;
 }
 
 const EthoraContext = createContext<EthoraContextType | undefined>(undefined);
@@ -221,6 +244,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [gamers, setGamers] = useState<GamerProfile[]>(INITIAL_GAMERS);
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
   const [organizations] = useState<Organization[]>(INITIAL_ORGANIZATIONS);
+  const [disputes, setDisputes] = useState<DisputeReport[]>([]);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
@@ -346,6 +370,16 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .then((data) => {
         if (data.success && Array.isArray(data.teams) && data.teams.length > 0) {
           setTeams(data.teams);
+        }
+      })
+      .catch(() => {});
+
+    // Hydrate Fair Play & Match Disputes from SQLite
+    fetch("/api/disputes")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.disputes)) {
+          setDisputes(data.disputes);
         }
       })
       .catch(() => {});
@@ -811,7 +845,8 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const updateRegistrationStatus = (
     tournamentId: string,
     registrationId: string,
-    newStatus: "approved" | "rejected" | "waitlisted"
+    newStatus: "approved" | "rejected" | "waitlisted",
+    verifyPayment?: boolean
   ) => {
     const updatedTournaments = tournaments.map((t) => {
       if (t.id === tournamentId) {
@@ -819,7 +854,12 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ...t,
           registrations: t.registrations.map((r) => {
             if (r.id === registrationId) {
-              return { ...r, status: newStatus };
+              return {
+                ...r,
+                status: newStatus,
+                checkInStatus: newStatus === "approved" ? true : r.checkInStatus,
+                paymentStatus: verifyPayment ? ("paid" as const) : r.paymentStatus,
+              };
             }
             return r;
           }),
@@ -828,6 +868,17 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return t;
     });
     saveTournamentsState(updatedTournaments);
+
+    // Persist registration status & payment verification in SQLite
+    fetch(`/api/tournaments/${tournamentId}/registrations`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        registrationId,
+        status: newStatus,
+        paymentStatus: verifyPayment ? "paid" : undefined,
+      }),
+    }).catch((err) => console.error("Failed to persist registration status:", err));
   };
 
   const createTournament = (
@@ -863,11 +914,27 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let finalBrackets: BracketMatch[] = [];
     const updatedTournaments = tournaments.map((t) => {
       if (t.id === tournamentId && t.brackets) {
-        const updatedBrackets = t.brackets.map((match) => {
+        let completedMatch: BracketMatch | null = null;
+        let winnerSlot: { id: string; name: string; tag: string; avatar: string } | null = null;
+
+        const firstPass = t.brackets.map((match) => {
           if (match.id === matchId) {
             const p1Won = match.participant1.id === winnerParticipantId;
             const p2Won = match.participant2.id === winnerParticipantId;
-            return {
+            winnerSlot = p1Won
+              ? {
+                  id: match.participant1.id,
+                  name: match.participant1.name,
+                  tag: match.participant1.tag,
+                  avatar: match.participant1.avatar,
+                }
+              : {
+                  id: match.participant2.id,
+                  name: match.participant2.name,
+                  tag: match.participant2.tag,
+                  avatar: match.participant2.avatar,
+                };
+            const updatedM: BracketMatch = {
               ...match,
               status: "completed" as const,
               participant1: {
@@ -881,9 +948,26 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 isWinner: p2Won,
               },
             };
+            completedMatch = updatedM;
+            return updatedM;
           }
           return match;
         });
+
+        // Auto-advance winner into next round slot if applicable
+        const updatedBrackets = firstPass.map((m) => {
+          if (completedMatch && winnerSlot && m.round === completedMatch.round + 1) {
+            const targetMatchNum = Math.ceil(completedMatch.matchNumber / 2);
+            if (m.matchNumber === targetMatchNum) {
+              const goesToP1 = completedMatch.matchNumber % 2 === 1;
+              return goesToP1
+                ? { ...m, participant1: { ...winnerSlot, score: m.participant1?.score ?? 0, isWinner: false } }
+                : { ...m, participant2: { ...winnerSlot, score: m.participant2?.score ?? 0, isWinner: false } };
+            }
+          }
+          return m;
+        });
+
         finalBrackets = updatedBrackets;
         return { ...t, brackets: updatedBrackets };
       }
@@ -903,6 +987,198 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         winnerParticipantId,
       }),
     }).catch((err) => console.error("Failed to persist bracket score to DB:", err));
+  };
+
+  const updateMatchRoom = (
+    tournamentId: string,
+    matchId: string,
+    updates: Partial<BracketMatch>
+  ) => {
+    let finalBrackets: BracketMatch[] = [];
+    const updatedTournaments = tournaments.map((t) => {
+      if (t.id === tournamentId && t.brackets) {
+        const updatedBrackets = t.brackets.map((match) =>
+          match.id === matchId ? { ...match, ...updates } : match
+        );
+        finalBrackets = updatedBrackets;
+        return { ...t, brackets: updatedBrackets };
+      }
+      return t;
+    });
+    saveTournamentsState(updatedTournaments);
+
+    fetch(`/api/tournaments/${tournamentId}/brackets`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        brackets: finalBrackets,
+        matchId,
+        matchRoomUpdates: updates,
+      }),
+    }).catch((err) => console.error("Failed to persist match room to DB:", err));
+  };
+
+  const generateTournamentBracket = (tournamentId: string) => {
+    const target = tournaments.find((t) => t.id === tournamentId);
+    if (!target) return;
+
+    const approved = target.registrations.filter((r) => r.status === "approved");
+    const pool = approved.length >= 2 ? approved : target.registrations;
+
+    const makeParticipant = (reg: TournamentRegistration | undefined, idx: number) =>
+      reg
+        ? {
+            id: reg.gamerId,
+            name: reg.gamerTag,
+            tag: reg.gamerTag.slice(0, 4).toUpperCase(),
+            avatar: reg.avatar,
+            score: 0,
+            isWinner: false,
+          }
+        : {
+            id: `tbd-seed-${idx + 1}`,
+            name: `Open Seed #${idx + 1}`,
+            tag: "TBD",
+            avatar: "/images/avatars/avatar-apex.svg",
+            score: 0,
+            isWinner: false,
+          };
+
+    const placeholder = (label: string) => ({
+      id: `tbd-${label.toLowerCase().replace(/\s+/g, "-")}`,
+      name: label,
+      tag: "TBD",
+      avatar: "/images/avatars/avatar-zenmaster.svg",
+      score: 0,
+      isWinner: false,
+    });
+
+    const newBrackets: BracketMatch[] = [
+      {
+        id: `m-qf-1-${Date.now()}`,
+        round: 1,
+        matchNumber: 1,
+        participant1: makeParticipant(pool[0], 0),
+        participant2: makeParticipant(pool[1], 1),
+        status: "scheduled",
+        scheduledTime: "Day 1 • 14:00 EAT",
+        scheduledVenue: target.location?.venueName || "Online / Arena",
+        instructions: "All players check in 15 mins prior. Standard BO3 competitive rules apply.",
+        readyParticipants: [],
+      },
+      {
+        id: `m-qf-2-${Date.now()}`,
+        round: 1,
+        matchNumber: 2,
+        participant1: makeParticipant(pool[2], 2),
+        participant2: makeParticipant(pool[3], 3),
+        status: "scheduled",
+        scheduledTime: "Day 1 • 15:30 EAT",
+        scheduledVenue: target.location?.venueName || "Online / Arena",
+        instructions: "All players check in 15 mins prior. Standard BO3 competitive rules apply.",
+        readyParticipants: [],
+      },
+      {
+        id: `m-sf-1-${Date.now()}`,
+        round: 2,
+        matchNumber: 1,
+        participant1: placeholder("Winner QF #1"),
+        participant2: placeholder("Winner QF #2"),
+        status: "scheduled",
+        scheduledTime: "Day 2 • 16:00 EAT",
+        scheduledVenue: target.location?.venueName || "Main Stage",
+        readyParticipants: [],
+      },
+      {
+        id: `m-gf-1-${Date.now()}`,
+        round: 3,
+        matchNumber: 1,
+        participant1: placeholder("Winner SF #1"),
+        participant2: makeParticipant(pool[4], 4),
+        status: "scheduled",
+        scheduledTime: "Day 3 • 19:00 EAT",
+        scheduledVenue: target.location?.venueName || "Grand Finals Stage",
+        readyParticipants: [],
+      },
+    ];
+
+    const updatedTournaments = tournaments.map((t) =>
+      t.id === tournamentId ? { ...t, brackets: newBrackets } : t
+    );
+    saveTournamentsState(updatedTournaments);
+
+    fetch(`/api/tournaments/${tournamentId}/brackets`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ brackets: newBrackets }),
+    }).catch((err) => console.error("Failed to save generated bracket:", err));
+  };
+
+  const submitDispute = async (
+    dispute: Omit<DisputeReport, "id" | "status" | "createdAt">
+  ): Promise<boolean> => {
+    const newDispute: DisputeReport = {
+      ...dispute,
+      id: `disp-${Date.now()}`,
+      status: "open",
+      createdAt: new Date().toISOString(),
+    };
+    setDisputes((prev) => [newDispute, ...prev]);
+
+    try {
+      const res = await fetch("/api/disputes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newDispute),
+      });
+      const data = await res.json();
+      return Boolean(data.success);
+    } catch {
+      return false;
+    }
+  };
+
+  const resolveDispute = (
+    disputeId: string,
+    status: "upheld" | "dismissed",
+    resolutionNotes?: string
+  ) => {
+    const targetDispute = disputes.find((d) => d.id === disputeId);
+    setDisputes((prev) =>
+      prev.map((d) =>
+        d.id === disputeId
+          ? {
+              ...d,
+              status,
+              resolutionNotes:
+                resolutionNotes ||
+                (status === "upheld"
+                  ? "Fair Play penalty applied (-15 Trust Score)"
+                  : "Dismissed after review"),
+              resolvedBy: "ETHORA Fair Play Council",
+            }
+          : d
+      )
+    );
+
+    if (status === "upheld" && targetDispute?.accusedTag) {
+      const updatedGamers = gamers.map((g) =>
+        g.gamerTag === targetDispute.accusedTag
+          ? {
+              ...g,
+              trustScore: Math.max(10, (g.trustScore ?? 100) - 15),
+              fairPlayWarnings: (g.fairPlayWarnings ?? 0) + 1,
+            }
+          : g
+      );
+      saveGamersState(updatedGamers);
+    }
+
+    fetch("/api/disputes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: disputeId, status, resolutionNotes }),
+    }).catch((err) => console.error("Failed to resolve dispute in DB:", err));
   };
 
   const updateGamerProfile = (gamerId: string, updates: Partial<GamerProfile>) => {
@@ -986,7 +1262,15 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const createTeam = (name: string, tag: string, gameId: string, gameName: string): string => {
+  const createTeam = (
+    name: string,
+    tag: string,
+    gameId: string,
+    gameName: string,
+    universityId?: string,
+    universityName?: string,
+    neededRoles?: string[]
+  ): string => {
     const id = `team-${Date.now()}`;
     const newTeam: Team = {
       id,
@@ -996,6 +1280,11 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       gameId,
       gameName,
       region: currentUser?.location.regionName || "Addis Ababa",
+      universityId: universityId || currentUser?.universityId,
+      universityName: universityName || currentUser?.universityName,
+      recruitingOpen: true,
+      neededRoles: neededRoles && neededRoles.length > 0 ? neededRoles : ["Duelist", "Support"],
+      joinRequests: [],
       captain: {
         id: currentUser?.id || "gamer-1",
         tag: currentUser?.gamerTag || "Captain",
@@ -1031,6 +1320,129 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return id;
   };
 
+  const requestToJoinTeam = (teamId: string, role: string, message: string) => {
+    const reqId = `jr-${Date.now()}`;
+    const gamerId = currentUser?.id || "gamer-viper";
+    const gamerTag = currentUser?.gamerTag || currentSession.tag || "Competitor";
+    const realName = currentUser?.realName || currentSession.name || gamerTag;
+    const avatar = currentUser?.avatar || currentSession.avatar;
+
+    setTeams((prev) =>
+      prev.map((tm) => {
+        if (tm.id === teamId) {
+          const existing = (tm.joinRequests || []).filter((r) => r.gamerId !== gamerId || r.status !== "pending");
+          return {
+            ...tm,
+            joinRequests: [
+              {
+                id: reqId,
+                gamerId,
+                gamerTag,
+                realName,
+                avatar,
+                role,
+                message,
+                status: "pending" as const,
+                createdAt: new Date().toISOString().split("T")[0],
+              },
+              ...existing,
+            ],
+          };
+        }
+        return tm;
+      })
+    );
+
+    fetch("/api/teams", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "request_join",
+        teamId,
+        requestId: reqId,
+        gamerId,
+        gamerTag,
+        realName,
+        avatar,
+        role,
+        message,
+      }),
+    }).catch((err) => console.error("Failed to submit team join request:", err));
+  };
+
+  const respondToTeamRequest = (
+    teamId: string,
+    requestId: string,
+    status: "approved" | "rejected"
+  ) => {
+    setTeams((prev) =>
+      prev.map((tm) => {
+        if (tm.id === teamId) {
+          let approvedMember: {
+            id: string;
+            tag: string;
+            role: string;
+            avatar: string;
+            joinedDate: string;
+          } | null = null;
+          const nextRequests = (tm.joinRequests || []).map((r) => {
+            if (r.id === requestId) {
+              if (status === "approved") {
+                approvedMember = {
+                  id: r.gamerId,
+                  tag: r.gamerTag,
+                  role: r.role,
+                  avatar: r.avatar,
+                  joinedDate: new Date().toISOString().split("T")[0],
+                };
+              }
+              return { ...r, status };
+            }
+            return r;
+          });
+          const nextMembers = approvedMember
+            ? [...(tm.members || []), approvedMember]
+            : tm.members || [];
+          return {
+            ...tm,
+            joinRequests: nextRequests,
+            members: nextMembers,
+          };
+        }
+        return tm;
+      })
+    );
+
+    fetch("/api/teams", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "respond_request",
+        teamId,
+        requestId,
+        status,
+      }),
+    }).catch((err) => console.error("Failed to respond to team join request:", err));
+  };
+
+  const toggleTeamRecruiting = (teamId: string) => {
+    const target = teams.find((t) => t.id === teamId);
+    const nextOpen = target ? !(target.recruitingOpen ?? true) : true;
+    setTeams((prev) =>
+      prev.map((tm) => (tm.id === teamId ? { ...tm, recruitingOpen: nextOpen } : tm))
+    );
+
+    fetch("/api/teams", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "toggle_recruiting",
+        teamId,
+        recruitingOpen: nextOpen,
+      }),
+    }).catch((err) => console.error("Failed to toggle recruiting:", err));
+  };
+
   const isAuthenticated = currentSession.role !== "guest" && Boolean(currentSession.email || currentSession.gamerId);
 
   return (
@@ -1049,6 +1461,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         gamers,
         teams,
         organizations,
+        disputes,
         notifications,
         unreadNotificationCount,
         markAllNotificationsRead,
@@ -1057,9 +1470,16 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateRegistrationStatus,
         createTournament,
         updateBracketMatch,
+        updateMatchRoom,
+        generateTournamentBracket,
+        submitDispute,
+        resolveDispute,
         updateGamerProfile,
         connectGameAccount,
         createTeam,
+        requestToJoinTeam,
+        respondToTeamRequest,
+        toggleTeamRecruiting,
       }}
     >
       {children}

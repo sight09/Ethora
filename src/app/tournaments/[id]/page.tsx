@@ -9,22 +9,20 @@ import {
   Calendar,
   MapPin,
   Users,
-  ShieldCheck,
   CheckCircle2,
-  Clock,
   ArrowLeft,
-  Share2,
   Sparkles,
-  Layers,
-  Flame,
-  Award,
-  ChevronRight,
-  AlertCircle,
   FileText,
   UserCheck,
+  Copy,
+  Check,
+  KeyRound,
+  Flag,
+  Radio,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
+import { BracketMatch } from "@/data/mockData";
 import { EthiopianCheckoutModal } from "@/components/tournament/EthiopianCheckoutModal";
 
 export default function TournamentDetailPage() {
@@ -37,14 +35,27 @@ export default function TournamentDetailPage() {
     registerForTournament,
     cancelRegistration,
     updateBracketMatch,
+    updateMatchRoom,
+    generateTournamentBracket,
+    submitDispute,
   } = useEthora();
 
   const [activeTab, setActiveTab] = useState<"overview" | "bracket" | "teams" | "rules">("bracket");
   const [inGameName, setInGameName] = useState("");
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
-  const [scoreModalMatch, setScoreModalMatch] = useState<any | null>(null);
+  const [activeMatch, setActiveMatch] = useState<BracketMatch | null>(null);
   const [score1, setScore1] = useState(2);
   const [score2, setScore2] = useState(1);
+  const [roomCodeInput, setRoomCodeInput] = useState("");
+  const [roomPassInput, setRoomPassInput] = useState("");
+  const [instructionsInput, setInstructionsInput] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [disputeMode, setDisputeMode] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("Score Reporting Mismatch");
+  const [disputeEvidence, setDisputeEvidence] = useState("");
+  const [disputeDetails, setDisputeDetails] = useState("");
+  const [disputeSubmitted, setDisputeSubmitted] = useState(false);
+  const [roomFeedback, setRoomFeedback] = useState<string | null>(null);
 
   const tournament = tournaments.find((t) => t.id === tournamentId) || tournaments[0];
 
@@ -55,28 +66,118 @@ export default function TournamentDetailPage() {
   const isOrganizer =
     currentSession.role === "organizer" || currentSession.role === "admin";
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inGameName.trim()) return;
-    registerForTournament(tournament.id, inGameName);
-    setRegisterModalOpen(false);
+  const openMatchRoom = (m: BracketMatch) => {
+    setActiveMatch(m);
+    setScore1(m.participant1.score ?? 0);
+    setScore2(m.participant2.score ?? 0);
+    setRoomCodeInput(m.roomCode || `ETH-${m.matchNumber}0${m.round}`);
+    setRoomPassInput(m.roomPassword || "ETHORA26");
+    setInstructionsInput(
+      m.instructions || "Check in 15 minutes before scheduled start. Capture post-match scoreboard screenshot."
+    );
+    setDisputeMode(false);
+    setDisputeSubmitted(false);
+    setRoomFeedback(null);
   };
 
   const handleSaveScore = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scoreModalMatch) return;
+    if (!activeMatch) return;
     const winnerId =
-      score1 > score2
-        ? scoreModalMatch.participant1.id
-        : scoreModalMatch.participant2.id;
+      score1 >= score2
+        ? activeMatch.participant1.id
+        : activeMatch.participant2.id;
     updateBracketMatch(
       tournament.id,
-      scoreModalMatch.id,
+      activeMatch.id,
       Number(score1),
       Number(score2),
       winnerId
     );
-    setScoreModalMatch(null);
+    setActiveMatch(null);
+  };
+
+  const handleClaimScore = () => {
+    if (!activeMatch) return;
+    const claimedBy = currentUser?.gamerTag || currentSession.tag || "Team Captain";
+    updateMatchRoom(tournament.id, activeMatch.id, {
+      claimedScore1: Number(score1),
+      claimedScore2: Number(score2),
+      claimedByTag: claimedBy,
+      status: activeMatch.status === "scheduled" ? "in_progress" : activeMatch.status,
+    });
+    setActiveMatch({
+      ...activeMatch,
+      claimedScore1: Number(score1),
+      claimedScore2: Number(score2),
+      claimedByTag: claimedBy,
+    });
+    setRoomFeedback(`Score claim (${score1}-${score2}) recorded by ${claimedBy}. Awaiting organizer lock.`);
+  };
+
+  const handleReadyCheckIn = () => {
+    if (!activeMatch) return;
+    const myId = currentUser?.id || currentSession.tag || "participant";
+    const currentReady = activeMatch.readyParticipants || [];
+    const nextReady = currentReady.includes(myId)
+      ? currentReady
+      : [...currentReady, myId];
+    updateMatchRoom(tournament.id, activeMatch.id, {
+      readyParticipants: nextReady,
+      status: activeMatch.status === "scheduled" ? "in_progress" : activeMatch.status,
+    });
+    setActiveMatch({
+      ...activeMatch,
+      readyParticipants: nextReady,
+      status: activeMatch.status === "scheduled" ? "in_progress" : activeMatch.status,
+    });
+    setRoomFeedback("You are checked in and marked READY for this match.");
+  };
+
+  const handleSaveRoomCredentials = () => {
+    if (!activeMatch) return;
+    updateMatchRoom(tournament.id, activeMatch.id, {
+      roomCode: roomCodeInput,
+      roomPassword: roomPassInput,
+      instructions: instructionsInput,
+      status: activeMatch.status === "scheduled" ? "in_progress" : activeMatch.status,
+    });
+    setActiveMatch({
+      ...activeMatch,
+      roomCode: roomCodeInput,
+      roomPassword: roomPassInput,
+      instructions: instructionsInput,
+      status: activeMatch.status === "scheduled" ? "in_progress" : activeMatch.status,
+    });
+    setRoomFeedback("Lobby credentials & match instructions saved to live Match Room.");
+  };
+
+  const handleSubmitDispute = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeMatch) return;
+    const myTag = currentUser?.gamerTag || currentSession.tag || "Competitor";
+    const opponentTag =
+      activeMatch.participant1.name === myTag
+        ? activeMatch.participant2.name
+        : activeMatch.participant1.name;
+
+    await submitDispute({
+      tournamentId: tournament.id,
+      tournamentTitle: tournament.title,
+      matchId: activeMatch.id,
+      matchLabel: `Round ${activeMatch.round} • Match #${activeMatch.matchNumber} (${activeMatch.participant1.name} vs ${activeMatch.participant2.name})`,
+      reporterId: currentUser?.id || "gamer-viper",
+      reporterTag: myTag,
+      accusedTag: opponentTag,
+      reason: disputeReason,
+      evidenceUrl: disputeEvidence,
+      details: disputeDetails,
+    });
+    setDisputeSubmitted(true);
+    setDisputeMode(false);
+    setDisputeDetails("");
+    setDisputeEvidence("");
+    setRoomFeedback("Dispute submitted to ETHORA Fair Play Council (/admin).");
   };
 
   // Group bracket matches by round
@@ -120,6 +221,11 @@ export default function TournamentDetailPage() {
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 {tournament.venueType}
               </span>
+              {tournament.leagueCategory === "university" && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  🎓 University Esports League
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-black text-white font-mono leading-tight">
@@ -194,20 +300,58 @@ export default function TournamentDetailPage() {
           </div>
         </div>
 
+        {/* 2.5 LIVE TOURNAMENT BROADCAST EMBED + TELEGRAM WATCH PARTY */}
+        {tournament.streamUrl && (
+          <div className="rounded-2xl border border-rose-500/30 bg-[#0E111A] p-4 sm:p-5 space-y-4 shadow-2xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-bold uppercase flex items-center gap-1.5 animate-pulse">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                  LIVE BROADCAST
+                </span>
+                <h3 className="text-sm font-bold text-white font-mono">
+                  {tournament.title} — Official Stage Feed
+                </h3>
+              </div>
+
+              <a
+                href="https://t.me/ethora_ranker_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#2CA5E0]/20 hover:bg-[#2CA5E0]/30 border border-[#2CA5E0]/40 text-[#38BDF8] text-xs font-bold flex items-center gap-1.5 transition self-start sm:self-auto"
+              >
+                <span>Join Live Watch Party on Telegram (@ethora_ranker_bot)</span>
+              </a>
+            </div>
+
+            <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-[#232A42] bg-black">
+              <iframe
+                src={tournament.streamUrl}
+                title={`${tournament.title} Live Broadcast`}
+                className="w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        )}
+
         {/* 3. NAVIGATION TABS */}
         <div className="flex items-center gap-2 border-b border-[#232A42] pb-1 overflow-x-auto">
-          {[
-            { id: "bracket", label: "Interactive Brackets", icon: Swords },
-            { id: "overview", label: "Competition Overview", icon: Trophy },
-            { id: "teams", label: `Participants (${tournament.registeredCount})`, icon: Users },
-            { id: "rules", label: "Official Rules & Schedule", icon: FileText },
-          ].map((tab) => {
+          {(
+            [
+              { id: "bracket", label: "Interactive Brackets", icon: Swords },
+              { id: "overview", label: "Competition Overview", icon: Trophy },
+              { id: "teams", label: `Participants (${tournament.registeredCount})`, icon: Users },
+              { id: "rules", label: "Official Rules & Schedule", icon: FileText },
+            ] as const
+          ).map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition whitespace-nowrap ${
                   isActive
                     ? "bg-violet-600 text-white shadow-glow-violet"
@@ -221,26 +365,37 @@ export default function TournamentDetailPage() {
           })}
         </div>
 
-        {/* TAB CONTENT: INTERACTIVE BRACKETS */}
+        {/* TAB CONTENT: INTERACTIVE BRACKETS & LIVE MATCH CENTER */}
         {activeTab === "bracket" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-[#232A42] bg-[#0E111A]">
               <div>
                 <h3 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-amber-400" />
-                  CHAMPIONSHIP PLAYOFF BRACKET
+                  <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
+                  LIVE MATCH CENTER & CHAMPIONSHIP BRACKET
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Live scores update dynamically as matches conclude. Organizers can record scores directly.
+                  Click any match card to open its Match Room: view lobby codes, check in, claim scores, or report disputes.
                 </p>
               </div>
 
-              {isOrganizer && (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-violet-600/20 text-violet-300 border border-violet-500/30 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Organizer Mode: Click matches to update scores
-                </span>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                {isOrganizer && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => generateTournamentBracket(tournament.id)}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Auto-Seed Bracket
+                    </button>
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-violet-600/20 text-violet-300 border border-violet-500/30 flex items-center gap-1.5">
+                      Organizer Controls Active
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Bracket Visualizer (3 Rounds) */}
@@ -255,14 +410,17 @@ export default function TournamentDetailPage() {
                   {round1Matches.map((m) => (
                     <div
                       key={m.id}
-                      onClick={() => isOrganizer && setScoreModalMatch(m)}
-                      className={`rounded-xl border border-[#232A42] bg-[#0E111A] p-3.5 space-y-2 transition shadow-lg ${
-                        isOrganizer ? "cursor-pointer hover:border-violet-500" : ""
-                      }`}
+                      onClick={() => openMatchRoom(m)}
+                      className="rounded-xl border border-[#232A42] bg-[#0E111A] p-3.5 space-y-2 transition shadow-lg cursor-pointer hover:border-violet-500 group"
                     >
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pb-1.5 border-b border-[#232A42]">
-                        <span>Match #{m.matchNumber}</span>
-                        <span className="font-mono text-cyan-300">{m.status.toUpperCase()}</span>
+                        <span className="flex items-center gap-1.5">
+                          Match #{m.matchNumber}
+                          <span className="text-violet-400 opacity-0 group-hover:opacity-100 transition">• Open Room →</span>
+                        </span>
+                        <span className={`font-mono font-bold ${m.status === "in_progress" ? "text-emerald-400" : "text-cyan-300"}`}>
+                          {m.status === "in_progress" ? "● LIVE" : m.status.toUpperCase()}
+                        </span>
                       </div>
 
                       {/* Participant 1 */}
@@ -317,14 +475,17 @@ export default function TournamentDetailPage() {
                   {round2Matches.map((m) => (
                     <div
                       key={m.id}
-                      onClick={() => isOrganizer && setScoreModalMatch(m)}
-                      className={`rounded-xl border border-[#232A42] bg-[#0E111A] p-3.5 space-y-2 transition shadow-lg ${
-                        isOrganizer ? "cursor-pointer hover:border-violet-500" : ""
-                      }`}
+                      onClick={() => openMatchRoom(m)}
+                      className="rounded-xl border border-[#232A42] bg-[#0E111A] p-3.5 space-y-2 transition shadow-lg cursor-pointer hover:border-violet-500 group"
                     >
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pb-1.5 border-b border-[#232A42]">
-                        <span>Match #{m.matchNumber}</span>
-                        <span className="font-mono text-cyan-300">{m.status.toUpperCase()}</span>
+                        <span className="flex items-center gap-1.5">
+                          Match #{m.matchNumber}
+                          <span className="text-violet-400 opacity-0 group-hover:opacity-100 transition">• Open Room →</span>
+                        </span>
+                        <span className={`font-mono font-bold ${m.status === "in_progress" ? "text-emerald-400" : "text-cyan-300"}`}>
+                          {m.status === "in_progress" ? "● LIVE" : m.status.toUpperCase()}
+                        </span>
                       </div>
 
                       <div
@@ -377,10 +538,8 @@ export default function TournamentDetailPage() {
                   {round3Matches.map((m) => (
                     <div
                       key={m.id}
-                      onClick={() => isOrganizer && setScoreModalMatch(m)}
-                      className={`rounded-2xl border-2 border-amber-500/60 bg-[#0E111A] p-5 space-y-3 shadow-glow-gold transition ${
-                        isOrganizer ? "cursor-pointer hover:border-amber-400" : ""
-                      }`}
+                      onClick={() => openMatchRoom(m)}
+                      className="rounded-2xl border-2 border-amber-500/60 bg-[#0E111A] p-5 space-y-3 shadow-glow-gold transition cursor-pointer hover:border-amber-400 group"
                     >
                       <div className="flex items-center justify-between text-[11px] pb-2 border-b border-[#232A42]">
                         <span className="font-bold text-amber-400 flex items-center gap-1">
@@ -388,7 +547,7 @@ export default function TournamentDetailPage() {
                           CHAMPIONSHIP MATCH
                         </span>
                         <span className="font-mono text-xs text-emerald-400 font-bold">
-                          {m.status.toUpperCase()}
+                          {m.status === "in_progress" ? "● LIVE" : m.status.toUpperCase()}
                         </span>
                       </div>
 
@@ -566,70 +725,296 @@ export default function TournamentDetailPage() {
         }}
       />
 
-      {/* SCORE RECORDING MODAL (FOR ORGANIZERS) */}
-      {scoreModalMatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="max-w-md w-full rounded-2xl border border-[#232A42] bg-[#0E111A] p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white font-mono flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-400" />
-                Record Match Score & Advance
-              </h3>
+      {/* LIVE MATCH ROOM & DISPUTE REPORTING MODAL */}
+      {activeMatch && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm overflow-y-auto">
+          <div className="max-w-xl w-full rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#0E111A] p-5 sm:p-6 space-y-5 shadow-2xl my-auto">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#232A42] pb-4">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-violet-950 text-violet-300 border border-violet-700">
+                    Round {activeMatch.round} • Match #{activeMatch.matchNumber}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                      activeMatch.status === "completed"
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : activeMatch.status === "in_progress"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    {activeMatch.status === "in_progress" ? "● LIVE MATCH ROOM" : activeMatch.status.toUpperCase()}
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-white font-mono mt-1.5">
+                  {activeMatch.participant1.name} vs {activeMatch.participant2.name}
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {activeMatch.scheduledTime} • {activeMatch.scheduledVenue || tournament.location.venueName}
+                </p>
+              </div>
               <button
-                onClick={() => setScoreModalMatch(null)}
-                className="text-slate-400 hover:text-white"
+                onClick={() => setActiveMatch(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141826]"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleSaveScore} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 rounded-xl bg-[#141826] border border-[#232A42] text-center space-y-2">
-                  <span className="text-xs font-bold text-white truncate block">
-                    {scoreModalMatch.participant1.name}
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="99"
-                    value={score1}
-                    onChange={(e) => setScore1(Number(e.target.value))}
-                    className="w-16 mx-auto text-center py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xl font-bold font-mono text-white"
-                  />
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#141826] border border-[#232A42] text-center space-y-2">
-                  <span className="text-xs font-bold text-white truncate block">
-                    {scoreModalMatch.participant2.name}
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="99"
-                    value={score2}
-                    onChange={(e) => setScore2(Number(e.target.value))}
-                    className="w-16 mx-auto text-center py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xl font-bold font-mono text-white"
-                  />
-                </div>
+            {roomFeedback && (
+              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{roomFeedback}</span>
               </div>
+            )}
 
-              <div className="pt-2 flex items-center gap-3">
+            {/* Matchups & Ready-Up Status */}
+            <div className="grid grid-cols-2 gap-3">
+              {[activeMatch.participant1, activeMatch.participant2].map((p, idx) => {
+                const isReady = (activeMatch.readyParticipants || []).includes(p.id);
+                return (
+                  <div
+                    key={p.id || idx}
+                    className={`p-3 rounded-xl border ${
+                      p.isWinner
+                        ? "border-emerald-500/50 bg-emerald-950/20"
+                        : "border-[#232A42] bg-[#141826]"
+                    } flex items-center gap-2.5`}
+                  >
+                    <img src={p.avatar} alt={p.name} className="w-9 h-9 rounded-lg object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-bold text-white truncate block">{p.name}</span>
+                      <span className={`text-[10px] font-mono ${isReady ? "text-emerald-400" : "text-slate-400"}`}>
+                        {p.isWinner ? "🏆 WINNER" : isReady ? "✓ CHECKED IN" : "Awaiting Check-In"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Ready Check-In & Lobby Room Credentials */}
+            <div className="rounded-xl border border-[#232A42] bg-[#0A0A12] p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-bold uppercase text-cyan-300 font-mono flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Official Lobby & Match Instructions
+                </span>
                 <button
                   type="button"
-                  onClick={() => setScoreModalMatch(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-slate-300 text-xs font-bold"
+                  onClick={handleReadyCheckIn}
+                  className="px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition flex items-center gap-1.5"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase"
-                >
-                  Save Score & Advance Bracket
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Check In / Ready Up
                 </button>
               </div>
-            </form>
+
+              {isOrganizer ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10px] uppercase text-slate-400 block mb-1">Lobby / Room Code</label>
+                      <input
+                        type="text"
+                        value={roomCodeInput}
+                        onChange={(e) => setRoomCodeInput(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141826] border border-[#232A42] text-xs font-mono text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase text-slate-400 block mb-1">Password</label>
+                      <input
+                        type="text"
+                        value={roomPassInput}
+                        onChange={(e) => setRoomPassInput(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141826] border border-[#232A42] text-xs font-mono text-white"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase text-slate-400 block mb-1">Match Rules / Server Instructions</label>
+                    <input
+                      type="text"
+                      value={instructionsInput}
+                      onChange={(e) => setInstructionsInput(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#141826] border border-[#232A42] text-xs text-slate-200"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSaveRoomCredentials}
+                    className="w-full py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold transition"
+                  >
+                    Publish Room Code & Set Match LIVE
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141826] border border-[#232A42]">
+                    <div>
+                      <span className="text-slate-400 text-[10px] block">Lobby Code / Pass</span>
+                      <span className="font-mono font-bold text-white">
+                        {activeMatch.roomCode || roomCodeInput} / {activeMatch.roomPassword || roomPassInput}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(activeMatch.roomCode || roomCodeInput);
+                        setCopiedCode(true);
+                        setTimeout(() => setCopiedCode(false), 1800);
+                      }}
+                      className="px-2.5 py-1 rounded bg-[#0E111A] border border-[#232A42] text-[10px] font-bold text-slate-300 hover:text-white flex items-center gap-1"
+                    >
+                      {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      {copiedCode ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    {activeMatch.instructions || instructionsInput}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Claimed Score Alert if any */}
+            {activeMatch.claimedByTag && (
+              <div className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs">
+                Latest Claim by <strong>{activeMatch.claimedByTag}</strong>: Score{" "}
+                <strong className="font-mono">
+                  {activeMatch.claimedScore1} - {activeMatch.claimedScore2}
+                </strong>
+              </div>
+            )}
+
+            {/* Score Reporting OR Dispute Form */}
+            {!disputeMode ? (
+              <form onSubmit={handleSaveScore} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 rounded-xl bg-[#141826] border border-[#232A42] text-center space-y-2">
+                    <span className="text-xs font-bold text-white truncate block">
+                      {activeMatch.participant1.name}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      value={score1}
+                      onChange={(e) => setScore1(Number(e.target.value))}
+                      className="w-16 mx-auto text-center py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xl font-bold font-mono text-white"
+                    />
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-[#141826] border border-[#232A42] text-center space-y-2">
+                    <span className="text-xs font-bold text-white truncate block">
+                      {activeMatch.participant2.name}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      value={score2}
+                      onChange={(e) => setScore2(Number(e.target.value))}
+                      className="w-16 mx-auto text-center py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xl font-bold font-mono text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setDisputeMode(true)}
+                    disabled={disputeSubmitted}
+                    className="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    {disputeSubmitted ? "Dispute Filed" : "Report / Dispute Match"}
+                  </button>
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    <button
+                      type="button"
+                      onClick={handleClaimScore}
+                      className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold transition"
+                    >
+                      Claim Result
+                    </button>
+                    {isOrganizer && (
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase transition"
+                      >
+                        Lock Score & Advance
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleSubmitDispute} className="space-y-3 p-4 rounded-xl border border-rose-500/30 bg-rose-950/15">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-rose-300 font-mono flex items-center gap-1.5">
+                    <Flag className="w-3.5 h-3.5" />
+                    Submit Fair Play Dispute Report
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDisputeMode(false)}
+                    className="text-xs text-slate-400 hover:text-white"
+                  >
+                    Back
+                  </button>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase text-slate-300 block mb-1">Violation / Dispute Reason</label>
+                  <select
+                    value={disputeReason}
+                    onChange={(e) => setDisputeReason(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xs text-white"
+                  >
+                    <option value="Score Reporting Mismatch">Score Reporting Mismatch</option>
+                    <option value="Late Check-In / No-Show">Late Check-In / No-Show</option>
+                    <option value="Unauthorized Substitute / Smurf">Unauthorized Substitute / Smurf</option>
+                    <option value="Rule Violation / Bug Abuse">Rule Violation / Bug Abuse</option>
+                    <option value="Unsportsmanlike Conduct">Unsportsmanlike Conduct</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase text-slate-300 block mb-1">Evidence Screenshot / Clip Link (Optional)</label>
+                  <input
+                    type="text"
+                    value={disputeEvidence}
+                    onChange={(e) => setDisputeEvidence(e.target.value)}
+                    placeholder="https://... (Telegram / Imgur / Drive screenshot link)"
+                    className="w-full px-3 py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xs text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase text-slate-300 block mb-1">Incident Details</label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={disputeDetails}
+                    onChange={(e) => setDisputeDetails(e.target.value)}
+                    placeholder="Describe what happened cleanly for the ETHORA Fair Play Council..."
+                    className="w-full px-3 py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xs text-white"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold uppercase transition"
+                >
+                  Submit Evidence to Admin Council
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

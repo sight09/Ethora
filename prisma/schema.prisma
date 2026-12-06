@@ -39,9 +39,15 @@ model GamerProfile {
   woredaId       String                   @default("wor-bole")
   woredaName     String                   @default("Bole Sub-City")
   communityName  String?
+  universityId   String?
+  universityName String?
+  lookingForSquad Boolean                 @default(false)
+  preferredRoles String                   @default("[]") // JSON string of string[]
   matchesPlayed  Int                      @default(0)
   matchesWon     Int                      @default(0)
   winRate        Float                    @default(0)
+  trustScore     Int                      @default(100)
+  fairPlayWarnings Int                    @default(0)
   verified       Boolean                  @default(true)
   connectedGames String                   @default("[]") // JSON string of ConnectedGame[]
   matchHistory   String                   @default("[]") // JSON string of MatchRecord[]
@@ -67,6 +73,9 @@ model Tournament {
   prizePoolUSD         Int                      @default(0)
   format               String                   @default("Double Elimination")
   status               String                   @default("registration_open")
+  leagueCategory       String                   @default("open") // open, university
+  universityId         String?
+  streamUrl            String?
   registrationDeadline String
   startsAt             String
   endsAt               String
@@ -110,21 +119,26 @@ model TournamentRegistration {
 }
 
 model Team {
-  id          String   @id
-  name        String
-  tag         String   @unique
-  logo        String
-  banner      String?
-  gameId      String?  @default("game-valorant")
-  gameName    String?  @default("Valorant")
-  captainId   String
-  captainTag  String
-  regionId    String   @default("reg-aa")
-  regionName  String   @default("Addis Ababa")
-  members     String   @default("[]") // JSON string of TeamMember[]
-  stats       String   @default("{}") // JSON string of TeamStats
-  verified    Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  id             String   @id
+  name           String
+  tag            String   @unique
+  logo           String
+  banner         String?
+  gameId         String?  @default("game-valorant")
+  gameName       String?  @default("Valorant")
+  captainId      String
+  captainTag     String
+  regionId       String   @default("reg-aa")
+  regionName     String   @default("Addis Ababa")
+  universityId   String?
+  universityName String?
+  recruitingOpen Boolean  @default(true)
+  neededRoles    String   @default("[]") // JSON string of string[]
+  joinRequests   String   @default("[]") // JSON string of TeamJoinRequest[]
+  members        String   @default("[]") // JSON string of TeamMember[]
+  stats          String   @default("{}") // JSON string of TeamStats
+  verified       Boolean  @default(true)
+  createdAt      DateTime @default(now())
 }
 
 model VerificationRequest {
@@ -149,4 +163,23 @@ model Notification {
   type      String
   read      Boolean  @default(false)
   timestamp DateTime @default(now())
+}
+
+model DisputeReport {
+  id              String    @id
+  tournamentId    String
+  tournamentTitle String
+  matchId         String
+  matchLabel      String
+  reporterId      String
+  reporterTag     String
+  accusedTag      String
+  reason          String
+  evidenceUrl     String?
+  details         String
+  status          String    @default("open") // open, upheld, dismissed
+  resolutionNotes String?
+  resolvedBy      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }

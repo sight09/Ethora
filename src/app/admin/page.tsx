@@ -21,9 +21,9 @@ interface VerificationItem {
 }
 
 export default function AdminConsolePage() {
-  const { gamers, tournaments } = useEthora();
+  const { gamers, tournaments, disputes, resolveDispute } = useEthora();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "verifications" | "audit">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "verifications" | "disputes" | "audit">("overview");
 
   const [verificationQueue, setVerificationQueue] = useState<VerificationItem[]>([
     {
@@ -155,18 +155,19 @@ export default function AdminConsolePage() {
       </div>
 
       {/* 3. TABS */}
-      <div className="flex items-center gap-2 border-b border-[#232A42] pb-1">
+      <div className="flex items-center gap-2 border-b border-[#232A42] pb-1 overflow-x-auto">
         {(
           [
             { id: "overview", label: "System Health & Games" },
             { id: "verifications", label: `Athlete Verifications (${(verificationQueue || []).filter(v => v.status === "pending").length})` },
+            { id: "disputes", label: `Fair Play Disputes (${(disputes || []).filter(d => d.status === "open").length})` },
             { id: "audit", label: "Security & Audit Logs" },
           ] as const
         ).map((t) => (
           <button
             key={t.id}
             onClick={() => setActiveTab(t.id)}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase transition ${
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase transition whitespace-nowrap ${
               activeTab === t.id
                 ? "bg-rose-600 text-white"
                 : "text-slate-400 hover:text-white hover:bg-[#141826]"
@@ -285,6 +286,93 @@ export default function AdminConsolePage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 4.5 FAIR PLAY & MATCH DISPUTES TAB */}
+      {activeTab === "disputes" && (
+        <div className="rounded-2xl border border-[#232A42] bg-[#0E111A] p-6 space-y-5">
+          <div>
+            <h3 className="text-base font-bold text-white font-mono">
+              FAIR PLAY & MATCH DISPUTE TRIBUNAL
+            </h3>
+            <p className="text-xs text-slate-400">
+              Investigate match reports, review evidence links, and enforce Fair Play Trust Score penalties (-15 pts per upheld infraction).
+            </p>
+          </div>
+
+          {disputes.length === 0 ? (
+            <div className="p-8 rounded-xl border border-[#232A42] bg-[#141826] text-center text-xs text-slate-400">
+              No active match dispute reports.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {disputes.map((d) => (
+                <div
+                  key={d.id}
+                  className="p-4 rounded-xl border border-[#232A42] bg-[#141826] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-950 text-rose-300 border border-rose-700/50">
+                        {d.reason}
+                      </span>
+                      <span className="text-xs font-bold text-white">{d.tournamentTitle}</span>
+                      <span className="text-[11px] font-mono text-cyan-300">{d.matchLabel}</span>
+                    </div>
+                    <p className="text-xs text-slate-300">{d.details}</p>
+                    <div className="flex items-center gap-4 flex-wrap text-[11px] text-slate-400">
+                      <span>
+                        Reporter: <strong className="text-white">{d.reporterTag}</strong>
+                      </span>
+                      <span>
+                        Accused: <strong className="text-rose-300">{d.accusedTag}</strong>
+                      </span>
+                      {d.evidenceUrl && (
+                        <a
+                          href={d.evidenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-cyan-400 hover:underline font-mono"
+                        >
+                          View Evidence →
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {d.status === "open" ? (
+                      <>
+                        <button
+                          onClick={() => resolveDispute(d.id, "upheld", "Dispute upheld; -15 Fair Play Trust applied")}
+                          className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition"
+                        >
+                          Uphold (-15 Trust)
+                        </button>
+                        <button
+                          onClick={() => resolveDispute(d.id, "dismissed", "Insufficient evidence; dismissed")}
+                          className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                        >
+                          Dismiss
+                        </button>
+                      </>
+                    ) : (
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold uppercase font-mono ${
+                          d.status === "upheld"
+                            ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                            : "bg-slate-800 text-slate-300 border border-slate-700"
+                        }`}
+                      >
+                        {d.status}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

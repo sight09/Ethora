@@ -4,24 +4,15 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   Swords,
-  Trophy,
   Search,
-  Filter,
   MapPin,
   Calendar,
-  Users,
-  ShieldCheck,
-  Flame,
   ArrowRight,
-  Clock,
-  Sparkles,
-  Layers,
   CheckCircle2,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
 import { SUPPORTED_GAMES } from "@/data/games";
-import { ETHIOPIA_GEOGRAPHY } from "@/data/geography";
 
 export default function TournamentsDiscoveryPage() {
   const { tournaments } = useEthora();
@@ -30,8 +21,14 @@ export default function TournamentsDiscoveryPage() {
   const [selectedGameId, setSelectedGameId] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState<"all" | "live" | "registration_open" | "upcoming" | "completed">("all");
   const [selectedVenueType, setSelectedVenueType] = useState<string>("all");
+  const [selectedLeague, setSelectedLeague] = useState<"all" | "open" | "university">("all");
 
   const filteredTournaments = tournaments.filter((t) => {
+    if (selectedLeague !== "all") {
+      const cat = t.leagueCategory || "open";
+      if (cat !== selectedLeague) return false;
+    }
+
     // Search
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -122,7 +119,11 @@ export default function TournamentsDiscoveryPage() {
           <div className="lg:col-span-2">
             <select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as any)}
+              onChange={(e) =>
+                setSelectedStatus(
+                  e.target.value as "all" | "live" | "registration_open" | "upcoming" | "completed"
+                )
+              }
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-sm text-white focus:outline-none focus:border-violet-500"
             >
               <option value="all">All Statuses</option>
@@ -149,7 +150,18 @@ export default function TournamentsDiscoveryPage() {
 
         {/* Quick Filter Tags */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs text-slate-400">
-          <span className="font-semibold text-slate-300 shrink-0">Popular:</span>
+          <button
+            type="button"
+            onClick={() => setSelectedLeague(selectedLeague === "university" ? "all" : "university")}
+            className={`px-3 py-1 rounded-lg border text-xs font-bold whitespace-nowrap transition ${
+              selectedLeague === "university"
+                ? "bg-amber-500 text-[#0A0A12] border-amber-400"
+                : "bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+            }`}
+          >
+            🎓 University League Cups
+          </button>
+          <span className="font-semibold text-slate-300 shrink-0 pl-1">Titles:</span>
           {SUPPORTED_GAMES.map((g) => (
             <button
               key={g.id}
@@ -212,11 +224,21 @@ export default function TournamentsDiscoveryPage() {
                   </span>
                 </div>
 
-                {/* Game Title Tag */}
-                <div className="absolute bottom-3 left-3">
+                {/* Game Title & League Tag */}
+                <div className="absolute bottom-3 left-3 flex items-center gap-2 flex-wrap">
                   <span className="px-2.5 py-1 rounded-md text-xs font-black tracking-wider uppercase bg-black/80 text-violet-300 border border-violet-500/30 font-mono">
                     {tourn.gameName}
                   </span>
+                  {tourn.leagueCategory === "university" && (
+                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase bg-amber-500/90 text-[#0A0A12]">
+                      🎓 University Cup
+                    </span>
+                  )}
+                  {tourn.streamUrl && (
+                    <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-rose-600/90 text-white">
+                      📺 Stream Live
+                    </span>
+                  )}
                 </div>
               </div>
 

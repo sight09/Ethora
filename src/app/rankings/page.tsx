@@ -6,34 +6,114 @@ import {
   Trophy,
   ShieldCheck,
   Search,
-  Filter,
   MapPin,
-  TrendingUp,
-  Flame,
-  Award,
-  Gamepad2,
   ChevronRight,
-  Sparkles,
   ArrowUpDown,
   Crown,
+  GraduationCap,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
-import { ETHIOPIA_GEOGRAPHY } from "@/data/geography";
+import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { SUPPORTED_GAMES } from "@/data/games";
 import { getRankTier } from "@/lib/utils";
 
 export default function RankingsPage() {
   const { gamers } = useEthora();
 
+  const [leagueMode, setLeagueMode] = useState<"national" | "university">("national");
+  const [selectedUniversityId, setSelectedUniversityId] = useState<string>("all");
   const [selectedGameId, setSelectedGameId] = useState<string>("all");
   const [selectedRegionId, setSelectedRegionId] = useState<string>("all");
+  const [selectedZoneId, setSelectedZoneId] = useState<string>("all");
+  const [selectedWoredaId, setSelectedWoredaId] = useState<string>("all");
+  const [selectedHub, setSelectedHub] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"points" | "winRate">("points");
+
+  const activeRegionObj = ETHIOPIA_GEOGRAPHY.find((r) => r.id === selectedRegionId);
+
+  const zoneMap = new Map<
+    string,
+    { id: string; name: string; woredas: { id: string; name: string; communities: string[] }[] }
+  >();
+  const baseZones = activeRegionObj
+    ? activeRegionObj.zones
+    : ETHIOPIA_GEOGRAPHY.flatMap((r) => r.zones);
+  for (const z of baseZones) {
+    zoneMap.set(z.id, { id: z.id, name: z.name, woredas: [...z.woredas] });
+  }
+  for (const gamer of gamers) {
+    const loc = gamer.location;
+    if (!loc?.zoneId) continue;
+    if (selectedRegionId !== "all" && loc.regionId !== selectedRegionId) continue;
+    if (!zoneMap.has(loc.zoneId)) {
+      zoneMap.set(loc.zoneId, {
+        id: loc.zoneId,
+        name: loc.zoneName || loc.zoneId,
+        woredas: [],
+      });
+    }
+  }
+  const availableZones = Array.from(zoneMap.values());
+  const activeZoneObj = availableZones.find((z) => z.id === selectedZoneId);
+
+  const woredaMap = new Map<string, { id: string; name: string; communities: string[] }>();
+  const baseWoredas = activeZoneObj
+    ? activeZoneObj.woredas
+    : availableZones.flatMap((z) => z.woredas);
+  for (const w of baseWoredas) {
+    woredaMap.set(w.id, { id: w.id, name: w.name, communities: [...w.communities] });
+  }
+  for (const gamer of gamers) {
+    const loc = gamer.location;
+    if (!loc?.woredaId) continue;
+    if (selectedRegionId !== "all" && loc.regionId !== selectedRegionId) continue;
+    if (selectedZoneId !== "all" && loc.zoneId !== selectedZoneId) continue;
+    if (!woredaMap.has(loc.woredaId)) {
+      woredaMap.set(loc.woredaId, {
+        id: loc.woredaId,
+        name: loc.woredaName || loc.woredaId,
+        communities: [],
+      });
+    }
+  }
+  const availableWoredas = Array.from(woredaMap.values());
+  const activeWoredaObj = availableWoredas.find((w) => w.id === selectedWoredaId);
+
+  const hubSet = new Set<string>();
+  const baseHubs = activeWoredaObj
+    ? activeWoredaObj.communities
+    : availableWoredas.flatMap((w) => w.communities);
+  for (const hub of baseHubs) {
+    if (hub.trim()) hubSet.add(hub.trim());
+  }
+  for (const gamer of gamers) {
+    const loc = gamer.location;
+    const hubName = loc?.communityName?.trim();
+    if (!hubName) continue;
+    if (selectedRegionId !== "all" && loc.regionId !== selectedRegionId) continue;
+    if (selectedZoneId !== "all" && loc.zoneId !== selectedZoneId) continue;
+    if (selectedWoredaId !== "all" && loc.woredaId !== selectedWoredaId) continue;
+    hubSet.add(hubName);
+  }
+  const availableHubs = Array.from(hubSet);
+
+  const hasActiveGeoFilters =
+    selectedRegionId !== "all" ||
+    selectedZoneId !== "all" ||
+    selectedWoredaId !== "all" ||
+    selectedHub !== "all";
 
   // Filter gamers
   const filteredGamers = gamers
     .filter((gamer) => {
       if (!gamer) return false;
+      if (leagueMode === "university") {
+        if (!gamer.universityId && !gamer.universityName) return false;
+        if (selectedUniversityId !== "all" && gamer.universityId !== selectedUniversityId) {
+          return false;
+        }
+      }
       // Search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -42,12 +122,24 @@ export default function RankingsPage() {
         const matchesId = (gamer.ethoraId || "").toLowerCase().includes(q);
         const matchesLoc =
           (gamer.location?.regionName || "").toLowerCase().includes(q) ||
-          (gamer.location?.communityName || "").toLowerCase().includes(q);
+          (gamer.location?.zoneName || "").toLowerCase().includes(q) ||
+          (gamer.location?.woredaName || "").toLowerCase().includes(q) ||
+          (gamer.location?.communityName || "").toLowerCase().includes(q) ||
+          (gamer.universityName || "").toLowerCase().includes(q);
         if (!matchesTag && !matchesReal && !matchesId && !matchesLoc) return false;
       }
 
-      // Region filter
+      // Cascading Ethiopian Geography Filters
       if (selectedRegionId !== "all" && gamer.location?.regionId !== selectedRegionId) {
+        return false;
+      }
+      if (selectedZoneId !== "all" && gamer.location?.zoneId !== selectedZoneId) {
+        return false;
+      }
+      if (selectedWoredaId !== "all" && gamer.location?.woredaId !== selectedWoredaId) {
+        return false;
+      }
+      if (selectedHub !== "all" && gamer.location?.communityName !== selectedHub) {
         return false;
       }
 
@@ -65,6 +157,24 @@ export default function RankingsPage() {
       }
       return (b.ratingPoints || 0) - (a.ratingPoints || 0);
     });
+
+  // Aggregated Inter-University Standings
+  const universityStandings = ETHIOPIAN_UNIVERSITIES.map((uni) => {
+    const members = gamers.filter((g) => g.universityId === uni.id);
+    const totalPoints = members.reduce((sum, m) => sum + (m.ratingPoints || 0), 0);
+    const avgWinRate =
+      members.length > 0
+        ? Math.round(members.reduce((sum, m) => sum + (m.stats?.winRate || 0), 0) / members.length)
+        : 0;
+    return {
+      ...uni,
+      athleteCount: members.length,
+      totalPoints,
+      avgWinRate,
+    };
+  })
+    .filter((u) => u.athleteCount > 0)
+    .sort((a, b) => b.totalPoints - a.totalPoints);
 
   // Top 3 Podium
   const top1 = filteredGamers[0];
@@ -100,6 +210,111 @@ export default function RankingsPage() {
           </div>
         </div>
       </div>
+
+      {/* 1.5 LEAGUE MODE SWITCHER: NATIONAL REGIONAL VS INTER-UNIVERSITY */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setLeagueMode("national")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition ${
+              leagueMode === "national"
+                ? "bg-[#A855F7] text-white shadow-glow-violet"
+                : "bg-[#0A0A12] text-[#B8B3CC] hover:text-white border border-[rgba(168,85,247,0.2)]"
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>National &amp; Regional Circuit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLeagueMode("university")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition ${
+              leagueMode === "university"
+                ? "bg-amber-500 text-[#0A0A12] shadow-glow-gold"
+                : "bg-[#0A0A12] text-[#B8B3CC] hover:text-white border border-[rgba(168,85,247,0.2)]"
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>University Esports League</span>
+          </button>
+        </div>
+
+        {leagueMode === "university" && (
+          <div className="sm:w-72">
+            <select
+              value={selectedUniversityId}
+              onChange={(e) => setSelectedUniversityId(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-amber-500/40 bg-[#0A0A12] text-xs font-semibold text-white focus:outline-none focus:border-amber-400"
+            >
+              <option value="all">All Ethiopian Universities ({universityStandings.length})</option>
+              {ETHIOPIAN_UNIVERSITIES.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.shortName} — {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* INTER-UNIVERSITY TEAM STANDINGS BOARD (Shown in University Mode) */}
+      {leagueMode === "university" && universityStandings.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/30 bg-[#14111F] p-4 sm:p-6 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-amber-300 font-mono flex items-center gap-2">
+                <GraduationCap className="w-4 h-4" />
+                ETHIOPIAN INTER-UNIVERSITY STANDINGS
+              </h2>
+              <p className="text-xs text-[#B8B3CC]">
+                Combined varsity Elo score across sanctioned campus representatives (AAU, ASTU, Mekelle, Hawassa, Jimma, BDU)
+              </p>
+            </div>
+            <Link
+              href="/tournaments"
+              className="text-xs font-bold text-amber-300 hover:text-amber-200 underline"
+            >
+              View Campus Cups →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {universityStandings.map((uni, idx) => (
+              <button
+                key={uni.id}
+                type="button"
+                onClick={() =>
+                  setSelectedUniversityId(selectedUniversityId === uni.id ? "all" : uni.id)
+                }
+                className={`text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+                  selectedUniversityId === uni.id
+                    ? "border-amber-400 bg-amber-500/15"
+                    : "border-[rgba(168,85,247,0.2)] bg-[#0A0A12] hover:border-amber-500/50"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">
+                      #{idx + 1} {uni.shortName}
+                    </span>
+                    <span className="text-xs font-bold text-white truncate">{uni.name}</span>
+                  </div>
+                  <span className="text-[11px] text-[#7D7896] block mt-1">
+                    {uni.city} • {uni.athleteCount} Ranked Varsity Players • {uni.avgWinRate}% Avg WR
+                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-sm font-black font-mono text-amber-400 block">
+                    {uni.totalPoints.toLocaleString()}
+                  </span>
+                  <span className="text-[9px] uppercase text-[#7D7896]">Campus PTS</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 2. TOP 3 PODIUM - 3 COLUMNS ACROSS MOBILE & DESKTOP */}
       {filteredGamers.length >= 3 && (
@@ -231,10 +446,15 @@ export default function RankingsPage() {
           </div>
 
           {/* Region Filter */}
-          <div className="md:col-span-2">
+          <div className="md:col-span-3">
             <select
               value={selectedRegionId}
-              onChange={(e) => setSelectedRegionId(e.target.value)}
+              onChange={(e) => {
+                setSelectedRegionId(e.target.value);
+                setSelectedZoneId("all");
+                setSelectedWoredaId("all");
+                setSelectedHub("all");
+              }}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-sm text-white focus:outline-none focus:border-violet-500"
             >
               <option value="all">National (All Regions)</option>
@@ -247,14 +467,101 @@ export default function RankingsPage() {
           </div>
 
           {/* Sort By */}
-          <div className="md:col-span-2">
+          <div className="md:col-span-1">
             <button
               onClick={() => setSortBy(sortBy === "points" ? "winRate" : "points")}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] hover:bg-[#1C2237] text-slate-300 text-xs font-bold uppercase flex items-center justify-center gap-1.5 transition"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] hover:bg-[#1C2237] text-slate-300 text-xs font-bold uppercase flex items-center justify-center gap-1 transition"
+              title="Toggle Rating vs Win Rate"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-violet-400" />
-              <span>Sort: {sortBy === "points" ? "Rating" : "Win Rate"}</span>
+              <span className="hidden xl:inline">{sortBy === "points" ? "PTS" : "WR%"}</span>
             </button>
+          </div>
+        </div>
+
+        {/* Cascading Ethiopian Regional League Drill-Down (Zone -> Woreda -> Cyber Lounge Hub) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-1 border-t border-[rgba(168,85,247,0.15)]">
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-[#7D7896] block mb-1">
+              Zone / City Division
+            </label>
+            <select
+              value={selectedZoneId}
+              onChange={(e) => {
+                setSelectedZoneId(e.target.value);
+                setSelectedWoredaId("all");
+                setSelectedHub("all");
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-[#232A42] bg-[#0A0A12] text-xs text-white focus:outline-none focus:border-violet-500"
+            >
+              <option value="all">
+                {selectedRegionId === "all" ? "All Zones / Cities" : "All Zones in Region"}
+              </option>
+              {availableZones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-[#7D7896] block mb-1">
+              Woreda / Sub-City Ladder
+            </label>
+            <select
+              value={selectedWoredaId}
+              onChange={(e) => {
+                setSelectedWoredaId(e.target.value);
+                setSelectedHub("all");
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-[#232A42] bg-[#0A0A12] text-xs text-white focus:outline-none focus:border-violet-500"
+            >
+              <option value="all">
+                {selectedZoneId === "all" ? "All Woredas / Sub-Cities" : "All Woredas in Zone"}
+              </option>
+              {availableWoredas.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-[#7D7896] block">
+                Gaming Hub / Cyber Arena
+              </label>
+              {hasActiveGeoFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedRegionId("all");
+                    setSelectedZoneId("all");
+                    setSelectedWoredaId("all");
+                    setSelectedHub("all");
+                  }}
+                  className="text-[10px] font-semibold text-violet-400 hover:text-violet-300 transition"
+                >
+                  Reset Location
+                </button>
+              )}
+            </div>
+            <select
+              value={selectedHub}
+              onChange={(e) => setSelectedHub(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#232A42] bg-[#0A0A12] text-xs text-white focus:outline-none focus:border-violet-500"
+            >
+              <option value="all">
+                {selectedWoredaId === "all" ? "All Gaming Hubs / Arenas" : "All Hubs in Woreda"}
+              </option>
+              {availableHubs.map((hub) => (
+                <option key={hub} value={hub}>
+                  {hub}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
@@ -276,122 +583,148 @@ export default function RankingsPage() {
             </thead>
 
             <tbody className="divide-y divide-[rgba(168,85,247,0.15)] text-[#B8B3CC]">
-              {filteredGamers.map((gamer, idx) => {
-                const rankNum = idx + 1;
-                const rankTier = getRankTier(gamer.ratingPoints || 1200);
-                const primaryGame = (gamer.connectedGames || [])[0];
+              {filteredGamers.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 px-6 text-center text-[#7D7896] text-sm">
+                    <p className="mb-3">No athletes found for the selected location or title filters.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedGameId("all");
+                        setSelectedRegionId("all");
+                        setSelectedZoneId("all");
+                        setSelectedWoredaId("all");
+                        setSelectedHub("all");
+                        setSelectedUniversityId("all");
+                        setSearchQuery("");
+                      }}
+                      className="px-4 py-2 rounded-xl border border-violet-500/40 bg-violet-500/10 text-violet-300 text-xs font-semibold hover:bg-violet-500/20 transition"
+                    >
+                      Clear All Filters
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                filteredGamers.map((gamer, idx) => {
+                  const rankNum = idx + 1;
+                  const rankTier = getRankTier(gamer.ratingPoints || 1200);
+                  const primaryGame = (gamer.connectedGames || [])[0];
 
-                return (
-                  <tr
-                    key={gamer.id}
-                    className="hover:bg-[rgba(168,85,247,0.06)] transition-colors group"
-                  >
-                    {/* Rank Number with movement indicator */}
-                    <td className="py-4 px-4 sm:px-6 text-center font-sans">
-                      <div className="flex items-center justify-center gap-1">
-                        <span
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center font-[700] text-[14px] tabular-nums ${
-                            rankNum === 1
-                              ? "bg-[#F5B82E] text-[#0A0A12] shadow-glow-gold"
-                              : rankNum === 2
-                              ? "bg-slate-300 text-slate-950"
-                              : rankNum === 3
-                              ? "bg-[#F97316] text-[#0A0A12]"
-                              : "bg-[#0A0A12] text-[#B8B3CC] border border-[rgba(168,85,247,0.25)]"
-                          }`}
-                        >
-                          {rankNum}
-                        </span>
-                      </div>
-                    </td>
+                  return (
+                    <tr
+                      key={gamer.id}
+                      className="hover:bg-[rgba(168,85,247,0.06)] transition-colors group"
+                    >
+                      {/* Rank Number with movement indicator */}
+                      <td className="py-4 px-4 sm:px-6 text-center font-sans">
+                        <div className="flex items-center justify-center gap-1">
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center font-[700] text-[14px] tabular-nums ${
+                              rankNum === 1
+                                ? "bg-[#F5B82E] text-[#0A0A12] shadow-glow-gold"
+                                : rankNum === 2
+                                ? "bg-slate-300 text-slate-950"
+                                : rankNum === 3
+                                ? "bg-[#F97316] text-[#0A0A12]"
+                                : "bg-[#0A0A12] text-[#B8B3CC] border border-[rgba(168,85,247,0.25)]"
+                            }`}
+                          >
+                            {rankNum}
+                          </span>
+                        </div>
+                      </td>
 
-                    {/* Athlete Info */}
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={gamer.avatar}
-                          alt={gamer.gamerTag}
-                          className="w-10 h-10 rounded-xl object-cover border border-[rgba(168,85,247,0.25)] shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <Link
-                              href={`/profile/${gamer.id}`}
-                              className="font-[600] text-[15px] text-[#F4F1FF] group-hover:text-[#A855F7] transition truncate"
-                            >
-                              {gamer.gamerTag}
-                            </Link>
-                            {gamer.verified && (
-                              <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
-                            )}
+                      {/* Athlete Info */}
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={gamer.avatar}
+                            alt={gamer.gamerTag}
+                            className="w-10 h-10 rounded-xl object-cover border border-[rgba(168,85,247,0.25)] shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <Link
+                                href={`/profile/${gamer.id}`}
+                                className="font-[600] text-[15px] text-[#F4F1FF] group-hover:text-[#A855F7] transition truncate"
+                              >
+                                {gamer.gamerTag}
+                              </Link>
+                              {gamer.verified && (
+                                <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
+                              )}
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                                {gamer.trustScore ?? 100}%
+                              </span>
+                            </div>
+                            <span className="text-[13px] font-[400] text-[#7D7896] truncate block">
+                              {gamer.realName} • <span className="tabular-nums text-[#7D7896]">{gamer.ethoraId}</span>
+                            </span>
                           </div>
-                          <span className="text-[13px] font-[400] text-[#7D7896] truncate block">
-                            {gamer.realName} • <span className="tabular-nums text-[#7D7896]">{gamer.ethoraId}</span>
+                        </div>
+                      </td>
+
+                      {/* Primary Title */}
+                      <td className="py-4 px-4">
+                        {primaryGame ? (
+                          <div>
+                            <span className="font-[600] text-[#F4F1FF] text-[14px] block">
+                              {primaryGame.gameName}
+                            </span>
+                            <span className="text-[12px] font-[500] text-[#A855F7]">
+                              {primaryGame.rankTier}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[#7D7896] text-[13px]">Multi-title</span>
+                        )}
+                      </td>
+
+                      {/* Location */}
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-1 text-[13px] font-[400] text-[#B8B3CC]">
+                          <MapPin className="w-3 h-3 text-[#A855F7] shrink-0" />
+                          <span className="truncate max-w-[160px]">
+                            {gamer.location?.communityName || gamer.location?.woredaName || gamer.location?.regionName || "Ethiopia"}
                           </span>
                         </div>
-                      </div>
-                    </td>
-
-                    {/* Primary Title */}
-                    <td className="py-4 px-4">
-                      {primaryGame ? (
-                        <div>
-                          <span className="font-[600] text-[#F4F1FF] text-[14px] block">
-                            {primaryGame.gameName}
-                          </span>
-                          <span className="text-[12px] font-[500] text-[#A855F7]">
-                            {primaryGame.rankTier}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-[#7D7896] text-[13px]">Multi-title</span>
-                      )}
-                    </td>
-
-                    {/* Location */}
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-1 text-[13px] font-[400] text-[#B8B3CC]">
-                        <MapPin className="w-3 h-3 text-[#A855F7] shrink-0" />
-                        <span className="truncate max-w-[160px]">
-                          {gamer.location?.communityName || gamer.location?.woredaName || gamer.location?.regionName || "Ethiopia"}
+                        <span className="text-[13px] font-[400] text-[#7D7896] block">
+                          {gamer.location?.regionName || "National"}
                         </span>
-                      </div>
-                      <span className="text-[13px] font-[400] text-[#7D7896] block">
-                        {gamer.location?.regionName || "National"}
-                      </span>
-                    </td>
+                      </td>
 
-                    {/* Win Rate */}
-                    <td className="py-4 px-4 text-center font-sans">
-                      <span className="font-[600] text-[#22C55E] text-[15px] tabular-nums">{gamer.stats?.winRate || 0}%</span>
-                      <span className="text-[12px] font-[400] text-[#7D7896] block tabular-nums">
-                        {gamer.stats?.matchesWon || 0}W - {Math.max(0, (gamer.stats?.matchesPlayed || 0) - (gamer.stats?.matchesWon || 0))}L
-                      </span>
-                    </td>
+                      {/* Win Rate */}
+                      <td className="py-4 px-4 text-center font-sans">
+                        <span className="font-[600] text-[#22C55E] text-[15px] tabular-nums">{gamer.stats?.winRate || 0}%</span>
+                        <span className="text-[12px] font-[400] text-[#7D7896] block tabular-nums">
+                          {gamer.stats?.matchesWon || 0}W - {Math.max(0, (gamer.stats?.matchesPlayed || 0) - (gamer.stats?.matchesWon || 0))}L
+                        </span>
+                      </td>
 
-                    {/* Rating Points */}
-                    <td className="py-4 px-4 text-right font-sans">
-                      <span className="text-[18px] font-[700] text-[#A855F7] tabular-nums block">
-                        {gamer.ratingPoints || 0}
-                      </span>
-                      <span className="text-[12px] font-[500] text-[#7D7896] capitalize">
-                        {rankTier.tier}
-                      </span>
-                    </td>
+                      {/* Rating Points */}
+                      <td className="py-4 px-4 text-right font-sans">
+                        <span className="text-[18px] font-[700] text-[#A855F7] tabular-nums block">
+                          {gamer.ratingPoints || 0}
+                        </span>
+                        <span className="text-[12px] font-[500] text-[#7D7896] capitalize">
+                          {rankTier.tier}
+                        </span>
+                      </td>
 
-                    {/* Action */}
-                    <td className="py-4 px-4 text-center">
-                      <Link
-                        href={`/profile/${gamer.id}`}
-                        className="px-3 py-1.5 rounded-lg border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] hover:bg-[#A855F7] hover:text-[#F4F1FF] text-[#B8B3CC] text-[13px] font-[600] uppercase transition inline-flex items-center gap-1"
-                      >
-                        <span>Profile</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
+                      {/* Action */}
+                      <td className="py-4 px-4 text-center">
+                        <Link
+                          href={`/profile/${gamer.id}`}
+                          className="px-3 py-1.5 rounded-lg border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] hover:bg-[#A855F7] hover:text-[#F4F1FF] text-[#B8B3CC] text-[13px] font-[600] uppercase transition inline-flex items-center gap-1"
+                        >
+                          <span>Profile</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

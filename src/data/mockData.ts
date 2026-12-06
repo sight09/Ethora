@@ -35,6 +35,12 @@ export interface GamerProfile {
   role: "gamer" | "organizer" | "organization" | "admin";
   bio: string;
   verified: boolean;
+  trustScore?: number;
+  fairPlayWarnings?: number;
+  universityId?: string;
+  universityName?: string;
+  lookingForSquad?: boolean;
+  preferredRoles?: string[];
   nationalRank: number;
   regionalRank: number;
   communityRank: number;
@@ -100,6 +106,31 @@ export interface BracketMatch {
   status: "scheduled" | "in_progress" | "completed";
   scheduledTime: string;
   scheduledVenue?: string;
+  roomCode?: string;
+  roomPassword?: string;
+  instructions?: string;
+  readyParticipants?: string[];
+  claimedScore1?: number;
+  claimedScore2?: number;
+  claimedByTag?: string;
+}
+
+export interface DisputeReport {
+  id: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  matchId: string;
+  matchLabel: string;
+  reporterId: string;
+  reporterTag: string;
+  accusedTag: string;
+  reason: string;
+  evidenceUrl?: string;
+  details: string;
+  status: "open" | "upheld" | "dismissed";
+  resolutionNotes?: string;
+  resolvedBy?: string;
+  createdAt?: string;
 }
 
 export interface TournamentRegistration {
@@ -164,6 +195,21 @@ export interface Tournament {
   }[];
   brackets?: BracketMatch[];
   registrations: TournamentRegistration[];
+  leagueCategory?: "open" | "university";
+  universityId?: string;
+  streamUrl?: string;
+}
+
+export interface TeamJoinRequest {
+  id: string;
+  gamerId: string;
+  gamerTag: string;
+  realName: string;
+  avatar: string;
+  role: string;
+  message: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
 }
 
 export interface Team {
@@ -174,6 +220,11 @@ export interface Team {
   gameId: string;
   gameName: string;
   region: string;
+  universityId?: string;
+  universityName?: string;
+  recruitingOpen?: boolean;
+  neededRoles?: string[];
+  joinRequests?: TeamJoinRequest[];
   captain: {
     id: string;
     tag: string;
@@ -195,6 +246,15 @@ export interface Team {
   };
 }
 
+export interface OrganizationTryoutDetails {
+  teamIds: string[];
+  titles: string[];
+  neededRoles: string[];
+  minRating?: number;
+  perks?: string;
+  deadline?: string;
+}
+
 export interface Organization {
   id: string;
   name: string;
@@ -208,6 +268,8 @@ export interface Organization {
   sponsoredTeams: string[];
   hostedTournaments: number;
   trophiesWon: number;
+  openTryouts?: boolean;
+  tryoutDetails?: OrganizationTryoutDetails;
 }
 
 // Initial Mock Gamers
@@ -1282,9 +1344,18 @@ export const INITIAL_ORGANIZATIONS: Organization[] = [
     foundedYear: 2023,
     verified: true,
     bio: "Ethiopia's pioneer esports organizer and tournament directorate. Building professional infrastructure, LAN circuits, and certified referee standards across East Africa.",
-    sponsoredTeams: ["Apex Legion", "Habesha Vanguards"],
+    sponsoredTeams: ["Addis Wolves", "Sheger United Esports"],
     hostedTournaments: 48,
     trophiesWon: 14,
+    openTryouts: true,
+    tryoutDetails: {
+      teamIds: ["team-addis-wolves", "team-sheger-united"],
+      titles: ["Valorant", "EA SPORTS FC 24"],
+      neededRoles: ["Controller / Smokes", "Sentinel", "Initiator", "Duelist"],
+      minRating: 1800,
+      perks: "Bootcamp Access + LAN Entry Sponsorship",
+      deadline: "2026-12-20",
+    },
   },
   {
     id: "org-rift-gaming",
@@ -1295,10 +1366,63 @@ export const INITIAL_ORGANIZATIONS: Organization[] = [
     headquarters: "Adama & Addis Ababa",
     foundedYear: 2024,
     verified: true,
-    bio: "Multi-title esports conglomerate fielding top-tier rosters in Valorant, PUBG Mobile, and EA Sports FC. Dedicated to discovering grassroots talent across Ethiopian universities.",
-    sponsoredTeams: ["Rift Valley Valkyries", "Adama Cyber Force"],
+    bio: "Multi-title esports conglomerate fielding top-tier rosters in CS2, Valorant, and PUBG Mobile. Dedicated to discovering grassroots talent across Ethiopian universities.",
+    sponsoredTeams: ["Great Rift Syndicate"],
     hostedTournaments: 18,
     trophiesWon: 9,
+    openTryouts: true,
+    tryoutDetails: {
+      teamIds: ["team-rift-syndicate"],
+      titles: ["Counter-Strike 2", "PUBG Mobile"],
+      neededRoles: ["Rifler", "Support"],
+      minRating: 1700,
+      perks: "Campus Travel Support + Official Jersey Kit",
+      deadline: "2026-12-24",
+    },
+  },
+  {
+    id: "org-mekelle-horizon",
+    name: "Northern Horizon Esports Club",
+    tag: "NHE",
+    logo: "/images/avatars/avatar-habesha.svg",
+    banner: "/images/ethora-ranking-bg.png",
+    headquarters: "Mekelle, Tigray",
+    foundedYear: 2024,
+    verified: true,
+    bio: "Regional powerhouse developing competitive campus and cyber lounge squads across northern Ethiopia with structured scrim schedules and LAN sponsorship.",
+    sponsoredTeams: ["Mekelle Vanguard"],
+    hostedTournaments: 14,
+    trophiesWon: 6,
+    openTryouts: true,
+    tryoutDetails: {
+      teamIds: ["team-mekelle-warriors"],
+      titles: ["EA SPORTS FC 24", "PUBG Mobile"],
+      neededRoles: ["Co-op Striker", "PUBGM Recon"],
+      minRating: 1650,
+      perks: "Weekly Fiber Arena Practice + Prize Split",
+      deadline: "2026-12-28",
+    },
+  },
+  {
+    id: "org-dire-cyber",
+    name: "Eastern Cyber Directorate",
+    tag: "ECD",
+    logo: "/images/avatars/avatar-rift.svg",
+    banner: "/images/login-arena-clean.jpg",
+    headquarters: "Dire Dawa & Harar",
+    foundedYear: 2023,
+    verified: true,
+    bio: "Fighting-game and tactical LAN collective uniting eastern Ethiopia's top cyber hubs and Haramaya University competitors.",
+    sponsoredTeams: ["Dire Dawa Cyber Knights"],
+    hostedTournaments: 21,
+    trophiesWon: 8,
+    openTryouts: false,
+    tryoutDetails: {
+      teamIds: ["team-dire-knights"],
+      titles: ["Tekken 8"],
+      neededRoles: [],
+      perks: "Roster Locked for Winter Championship",
+    },
   },
 ];
 

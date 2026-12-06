@@ -5,34 +5,25 @@ import Link from "next/link";
 import {
   LayoutDashboard,
   PlusCircle,
-  Swords,
-  Users,
   CheckCircle2,
-  XCircle,
-  Clock,
-  Calendar,
-  Trophy,
-  MapPin,
   ChevronRight,
-  ShieldAlert,
   Sparkles,
-  ArrowRight,
-  Search,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
 
 export default function OrganizerDashboardPage() {
   const {
-    currentSession,
     tournaments,
     updateRegistrationStatus,
+    generateTournamentBracket,
   } = useEthora();
 
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(
     tournaments[0]?.id || ""
   );
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [bracketBanner, setBracketBanner] = useState<string | null>(null);
 
   const currentTournament =
     tournaments.find((t) => t.id === selectedTournamentId) || tournaments[0];
@@ -171,16 +162,35 @@ export default function OrganizerDashboardPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  generateTournamentBracket(currentTournament.id);
+                  setBracketBanner(`Playoff bracket auto-seeded from ${currentTournament.title} roster & saved to database!`);
+                  setTimeout(() => setBracketBanner(null), 4000);
+                }}
+                className="px-3.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Auto-Generate Bracket</span>
+              </button>
               <Link
                 href={`/tournaments/${currentTournament.id}`}
                 className="px-3.5 py-2 rounded-lg border border-[#232A42] bg-[#141826] hover:bg-[#1C2237] text-slate-300 text-xs font-bold transition flex items-center gap-1.5"
               >
-                <span>View Public Page & Brackets</span>
+                <span>View Live Match Center</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
+
+          {bracketBanner && (
+            <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{bracketBanner}</span>
+            </div>
+          )}
 
           {/* Filter Status Pills */}
           <div className="flex items-center gap-2 text-xs">
@@ -208,6 +218,7 @@ export default function OrganizerDashboardPage() {
                   <th className="py-3 px-4">ETHORA ID</th>
                   <th className="py-3 px-4">In-Game Name</th>
                   <th className="py-3 px-4">Rank Tier</th>
+                  <th className="py-3 px-4">Payment / Ref</th>
                   <th className="py-3 px-4">Location</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-center">Actions</th>
@@ -234,6 +245,31 @@ export default function OrganizerDashboardPage() {
                     <td className="py-3 px-4 font-mono text-cyan-300">{reg.ethoraId}</td>
                     <td className="py-3 px-4 font-mono text-violet-300">{reg.inGameName}</td>
                     <td className="py-3 px-4 font-mono text-amber-300">{reg.rankTier}</td>
+                    <td className="py-3 px-4">
+                      {reg.paymentStatus === "paid" ? (
+                        <div>
+                          <span className="text-[10px] font-bold text-emerald-400 block">
+                            ✓ {reg.paymentMethod || "Telebirr"} Paid
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {reg.transactionRef || "Verified"}
+                          </span>
+                        </div>
+                      ) : reg.paymentStatus === "free" ? (
+                        <span className="text-[10px] font-mono text-slate-400">Free Entry</span>
+                      ) : (
+                        <div>
+                          <span className="text-[10px] font-bold text-amber-300 block">
+                            Pending ({reg.paymentMethod || "Manual"})
+                          </span>
+                          {reg.transactionRef && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                              Ref: {reg.transactionRef}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-3 px-4 text-slate-400 truncate max-w-[150px]">{reg.location}</td>
 
                     <td className="py-3 px-4 text-center">
@@ -253,20 +289,21 @@ export default function OrganizerDashboardPage() {
                     </td>
 
                     <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        {reg.status !== "approved" && (
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        {(reg.status !== "approved" || reg.paymentStatus === "pending") && (
                           <button
                             onClick={() =>
                               updateRegistrationStatus(
                                 currentTournament.id,
                                 reg.id,
-                                "approved"
+                                "approved",
+                                true
                               )
                             }
                             className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition"
-                            title="Approve applicant"
+                            title="Verify payment & approve applicant"
                           >
-                            Approve
+                            {reg.paymentStatus === "pending" ? "Verify & Approve" : "Approve"}
                           </button>
                         )}
 

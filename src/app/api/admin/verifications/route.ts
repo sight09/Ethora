@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { unlockAchievementForGamer } from "@/lib/achievements";
 
 // GET /api/admin/verifications - Fetch all athlete verification queue items
 export async function GET() {
@@ -42,20 +43,24 @@ export async function PATCH(req: Request) {
       },
     });
 
-    // If approved, automatically mark the athlete as verified in their GamerProfile
+    // If approved, automatically mark the athlete as verified in their GamerProfile & unlock badge
     if (status === "approved") {
       try {
-        await prisma.gamerProfile.updateMany({
+        const matched = await prisma.gamerProfile.findFirst({
           where: {
             OR: [
               { gamerTag: verification.gamerTag },
               { realName: verification.realName },
             ],
           },
-          data: {
-            verified: true,
-          },
         });
+        if (matched) {
+          await prisma.gamerProfile.update({
+            where: { id: matched.id },
+            data: { verified: true },
+          });
+          await unlockAchievementForGamer(matched.id, "verified_pro");
+        }
       } catch (err) {
         console.warn("Could not find matching GamerProfile to mark verified:", err);
       }

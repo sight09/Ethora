@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { unlockAchievementForGamer } from "@/lib/achievements";
 
 // POST /api/tournaments/[id]/register - Record paid/free registration in SQLite
 export async function POST(
@@ -37,7 +38,7 @@ export async function POST(
     });
 
     // Increment registered count
-    await prisma.tournament.update({
+    const updatedTourn = await prisma.tournament.update({
       where: { id: tournamentId },
       data: {
         registeredCount: {
@@ -45,6 +46,13 @@ export async function POST(
         },
       },
     });
+
+    // Auto-unlock achievement badges
+    const gamerId = body.gamerId || "gamer-viper";
+    await unlockAchievementForGamer(gamerId, "first_tournament");
+    if (updatedTourn.leagueCategory === "university") {
+      await unlockAchievementForGamer(gamerId, "campus_competitor");
+    }
 
     return NextResponse.json({ success: true, registration });
   } catch (error) {

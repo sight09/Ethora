@@ -10,12 +10,10 @@ import {
   Maximize2,
   User,
   ChevronRight,
-  ShieldCheck,
   RotateCcw,
   MessageSquare,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
-import { EthoraEmblem } from "@/components/brand/EthoraLogo";
 
 // Clean message formatter that eliminates raw asterisks and creates clean esports typography
 const formatChatMessage = (text: string) => {
@@ -142,7 +140,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({
     }
   }, [messages, typing, isOpen, isMinimized]);
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim()) return;
 
@@ -157,84 +155,43 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({
     if (!textToSend) setInput("");
     setTyping(true);
 
-    setTimeout(() => {
-      let replyText = "";
-      let suggestions: string[] = [];
-      let links: { label: string; href: string }[] = [];
-
-      const lower = text.toLowerCase();
-
-      if (
-        lower.includes("tournament") ||
-        lower.includes("register") ||
-        lower.includes("open") ||
-        lower.includes("compete")
-      ) {
-        replyText = `Found verified tournaments ready for entry:
-• Ethiopian National Valorant Masters 2026 (Double Elim, 250,000 ETB Prize, Millennium Hall LAN Finals).
-• Ethiopia EA SPORTS FC 24 National Championship (128 slots, 180,000 ETB Prize Pool, Sarbet Vanguard Arena).
-• Horn of Africa PUBG Mobile Battlegrounds (32 squads, 120,000 ETB Prize Pool).
-
-You can register directly from the tournament details page with your verified in-game tag!`;
-        links = [{ label: "Browse Tournaments", href: "/tournaments" }];
-        suggestions = ["How do brackets work?", "Who is Rank #1 right now?"];
-      } else if (
-        lower.includes("rank") ||
-        lower.includes("points") ||
-        lower.includes("calculate") ||
-        lower.includes("ladder")
-      ) {
-        replyText = `ETHORA National Ranking points are calculated through:
-1. Match Victories: Win matches in official events (+25 to +40 rating points per victory).
-2. Placement Multipliers: Finishing in top 3 of regional or national finals grants large bonuses (+150 to +300 pts).
-3. Geographic Progression: Community -> Woreda/City -> Zone -> Regional -> National Apex.`;
-        links = [{ label: "View Leaderboards", href: "/rankings" }];
-        suggestions = ["How to climb from Bole to National?", "Show top 3 gamers"];
-      } else if (
-        lower.includes("hub") ||
-        lower.includes("addis") ||
-        lower.includes("lounge") ||
-        lower.includes("bole") ||
-        lower.includes("sarbet") ||
-        lower.includes("piassa")
-      ) {
-        replyText = `Top certified gaming hubs in Addis Ababa:
-• Bole Medhanialem Cyber Lounge (Bole Sub-City): Ultra-low latency fiber routes, 240Hz monitors.
-• Sarbet Vanguard Gaming Arena (Nifas Silk-Lafto): Console home of EA FC 24 and Tekken 8 weekend LANs.
-• Piassa Historic Gamers Club (Arada Sub-City): Classic PC Counter-Strike and fighting game arena.
-• Megenagna Cyber Apex (Yeka Sub-City): Tactical FPS 5v5 team scrim facilities.`;
-        suggestions = ["Find tournaments in Addis Ababa", "Recommend teams in Bole"];
-      } else if (
-        lower.includes("bracket") ||
-        lower.includes("elimination") ||
-        lower.includes("format")
-      ) {
-        replyText = `Tournament formats on ETHORA:
-• Double Elimination: Two losses before elimination. Upper and Lower brackets ensure the best teams reach the finals.
-• Single Elimination: Sudden death knockouts. Perfect for 1-day sprint cups.
-• Group Stage: Round-robin pools where top 2 teams advance to the championship bracket.`;
-        suggestions = ["Create a tournament", "What tournaments are live?"];
-      } else {
-        replyText = `I analyzed your inquiry against the ETHORA competitive network. You can explore open tournaments, view your ranking progression on the leaderboards, or check match brackets. What title or city would you like to know more about?`;
-        suggestions = [
-          "Recommend tournaments for me",
-          "How is my national rank calculated?",
-          "Find gaming lounges in Addis",
-        ];
-      }
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text.trim(),
+          gamerId: currentUser?.id,
+        }),
+      });
+      const data = await res.json();
 
       const aiMsg: ChatMessage = {
         id: `msg-${Date.now()}`,
         sender: "ai",
-        text: replyText,
+        text: data.reply || "Unable to reach ETHORA AI Coach right now.",
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        suggestions,
-        links,
+        suggestions: data.suggestions || [
+          "Analyze my recorded stats",
+          "Which tournaments are open?",
+        ],
+        links: data.links || [{ label: "Browse Tournaments", href: "/tournaments" }],
       };
 
       setMessages((prev) => [...prev, aiMsg]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}`,
+          sender: "ai",
+          text: "Could not reach AI Coach API. Please check your connection.",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
       setTyping(false);
-    }, 700);
+    }
   };
 
   const handleResetChat = () => {

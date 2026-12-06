@@ -4,25 +4,16 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Swords,
-  Trophy,
-  Calendar,
-  MapPin,
-  Users,
   Gamepad2,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
   Sparkles,
-  Layers,
   Image as ImageIcon,
-  FileText,
-  DollarSign,
-  AlertCircle,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { SUPPORTED_GAMES } from "@/data/games";
-import { ETHIOPIA_GEOGRAPHY } from "@/data/geography";
+import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { formatETB } from "@/lib/utils";
 import { compressAndEncodeImage, PRESET_BANNERS } from "@/lib/imageUpload";
 
@@ -38,6 +29,9 @@ export default function CreateTournamentWizardPage() {
   const [description, setDescription] = useState(
     "A sanctioned championship gathering the top esports rosters in Addis Ababa for cash prizes and national ranking points."
   );
+  const [leagueCategory, setLeagueCategory] = useState<"open" | "university">("open");
+  const [universityId, setUniversityId] = useState("");
+  const [streamUrl, setStreamUrl] = useState("");
   const [gameId, setGameId] = useState("game-valorant");
   const [format, setFormat] = useState<"Single Elimination" | "Double Elimination" | "Round Robin" | "Group Stage">(
     "Double Elimination"
@@ -128,6 +122,9 @@ export default function CreateTournamentWizardPage() {
       prizePoolUSD: Math.round(Number(prizePoolETB) / 120),
       format,
       status: "registration_open",
+      leagueCategory,
+      universityId: leagueCategory === "university" ? universityId || undefined : undefined,
+      streamUrl: streamUrl.trim() || undefined,
       dates: {
         registrationDeadline,
         startsAt,
@@ -242,7 +239,7 @@ export default function CreateTournamentWizardPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                Description & Mission
+                Description &amp; Mission
               </label>
               <textarea
                 rows={4}
@@ -251,6 +248,42 @@ export default function CreateTournamentWizardPage() {
                 className="w-full px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-white text-sm"
                 placeholder="Provide competition background, regional qualifications, and expectations..."
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#232A42]">
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                  League Division
+                </label>
+                <select
+                  value={leagueCategory}
+                  onChange={(e) => setLeagueCategory(e.target.value as "open" | "university")}
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-white text-sm"
+                >
+                  <option value="open">Open National / Regional Circuit</option>
+                  <option value="university">🎓 Ethiopian University Esports League</option>
+                </select>
+              </div>
+
+              {leagueCategory === "university" && (
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                    Host University Campus
+                  </label>
+                  <select
+                    value={universityId}
+                    onChange={(e) => setUniversityId(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-white text-sm"
+                  >
+                    <option value="">All Ethiopian Universities (Inter-Varsity)</option>
+                    {ETHIOPIAN_UNIVERSITIES.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.shortName} — {u.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -287,32 +320,34 @@ export default function CreateTournamentWizardPage() {
           <div className="space-y-4">
             <h3 className="text-base font-bold text-white font-mono">Step 3: Tournament Bracket Format</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                {
-                  id: "Double Elimination",
-                  label: "Double Elimination",
-                  desc: "Upper and Lower bracket with redemption path. The esports gold standard for premier championships.",
-                },
-                {
-                  id: "Single Elimination",
-                  label: "Single Elimination",
-                  desc: "Fast-paced sudden death knockouts. High stakes for weekend sprint cups.",
-                },
-                {
-                  id: "Group Stage",
-                  label: "Group Stage + Playoffs",
-                  desc: "Round robin group pools advancing top 2 into playoff brackets.",
-                },
-                {
-                  id: "Round Robin",
-                  label: "Pure Round Robin",
-                  desc: "Every team plays every other roster. Ideal for league circuits and points.",
-                },
-              ].map((fmt) => (
+              {(
+                [
+                  {
+                    id: "Double Elimination",
+                    label: "Double Elimination",
+                    desc: "Upper and Lower bracket with redemption path. The esports gold standard for premier championships.",
+                  },
+                  {
+                    id: "Single Elimination",
+                    label: "Single Elimination",
+                    desc: "Fast-paced sudden death knockouts. High stakes for weekend sprint cups.",
+                  },
+                  {
+                    id: "Group Stage",
+                    label: "Group Stage + Playoffs",
+                    desc: "Round robin group pools advancing top 2 into playoff brackets.",
+                  },
+                  {
+                    id: "Round Robin",
+                    label: "Pure Round Robin",
+                    desc: "Every team plays every other roster. Ideal for league circuits and points.",
+                  },
+                ] as const
+              ).map((fmt) => (
                 <button
                   key={fmt.id}
                   type="button"
-                  onClick={() => setFormat(fmt.id as any)}
+                  onClick={() => setFormat(fmt.id)}
                   className={`p-4 rounded-xl border text-left transition ${
                     format === fmt.id
                       ? "border-violet-500 bg-violet-950/40 shadow-glow-violet"
@@ -376,11 +411,11 @@ export default function CreateTournamentWizardPage() {
           <div className="space-y-4">
             <h3 className="text-base font-bold text-white font-mono">Step 5: Venue & Geographical Area</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {["Hybrid (Online + Finals LAN)", "LAN / Arena", "Online"].map((v) => (
+              {(["Hybrid (Online + Finals LAN)", "LAN / Arena", "Online"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
-                  onClick={() => setVenueType(v as any)}
+                  onClick={() => setVenueType(v)}
                   className={`p-3 rounded-xl border text-center font-bold text-xs uppercase transition ${
                     venueType === v
                       ? "border-violet-500 bg-violet-600 text-white shadow-glow-violet"
@@ -581,6 +616,19 @@ export default function CreateTournamentWizardPage() {
                   type="text"
                   value={bannerUrl}
                   onChange={(e) => setBannerUrl(e.target.value)}
+                  className="w-full px-4 py-2 rounded-xl border border-[#232A42] bg-[#141826] text-white text-xs font-mono"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-purple-500/20">
+                <label className="block text-[11px] font-bold uppercase text-rose-300 mb-1">
+                  Live Stream Embed URL (Optional — YouTube / Twitch Embed)
+                </label>
+                <input
+                  type="text"
+                  value={streamUrl}
+                  onChange={(e) => setStreamUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/embed/..."
                   className="w-full px-4 py-2 rounded-xl border border-[#232A42] bg-[#141826] text-white text-xs font-mono"
                 />
               </div>

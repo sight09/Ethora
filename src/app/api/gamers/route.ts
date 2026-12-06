@@ -10,16 +10,24 @@ export async function GET() {
       },
     });
 
-    const parsed = gamers.map((g, index) => ({
-      ...g,
-      username: g.gamerTag.toLowerCase(),
-      email: `${g.gamerTag.toLowerCase()}@ethora.et`,
-      role: "gamer" as const,
-      banner: g.banner || "/images/ethora-stadium-banner.jpg",
-      nationalRank: index + 1,
-      regionalRank: index + 1,
-      communityRank: index + 1,
-      location: {
+    const parsed = gamers.map((g, index) => {
+      const regRank =
+        gamers.filter((x) => x.regionId === g.regionId).findIndex((x) => x.id === g.id) + 1;
+      const commRank =
+        gamers.filter((x) => x.woredaId === g.woredaId).findIndex((x) => x.id === g.id) + 1;
+
+      return {
+        ...g,
+        username: g.gamerTag.toLowerCase(),
+        email: `${g.gamerTag.toLowerCase()}@ethora.et`,
+        role: "gamer" as const,
+        banner: g.banner || "/images/ethora-stadium-banner.jpg",
+        trustScore: g.trustScore ?? 100,
+        fairPlayWarnings: g.fairPlayWarnings ?? 0,
+        nationalRank: index + 1,
+        regionalRank: regRank || index + 1,
+        communityRank: commRank || index + 1,
+        location: {
         regionId: g.regionId,
         regionName: g.regionName,
         zoneId: g.zoneId,
@@ -40,6 +48,10 @@ export async function GET() {
       },
       connectedGames: JSON.parse(g.connectedGames || "[]"),
       matchHistory: JSON.parse(g.matchHistory || "[]"),
+      preferredRoles: JSON.parse(g.preferredRoles || "[]"),
+      lookingForSquad: g.lookingForSquad ?? false,
+      universityId: g.universityId || undefined,
+      universityName: g.universityName || undefined,
       achievements: (() => {
         try {
           const parsedAch = JSON.parse((g as { achievements?: string }).achievements || "[]");
@@ -57,7 +69,8 @@ export async function GET() {
           },
         ];
       })(),
-    }));
+    };
+  });
 
     return NextResponse.json({ success: true, gamers: parsed });
   } catch (error) {
@@ -87,6 +100,10 @@ export async function POST(req: Request) {
     if (body.rankTier !== undefined) updateData.rankTier = body.rankTier;
     if (body.ratingPoints !== undefined) updateData.ratingPoints = Number(body.ratingPoints);
     if (body.verified !== undefined) updateData.verified = Boolean(body.verified);
+    if (body.universityId !== undefined) updateData.universityId = body.universityId || null;
+    if (body.universityName !== undefined) updateData.universityName = body.universityName || null;
+    if (body.lookingForSquad !== undefined) updateData.lookingForSquad = Boolean(body.lookingForSquad);
+    if (body.preferredRoles !== undefined) updateData.preferredRoles = formatJsonField(body.preferredRoles);
 
     // Location fields
     if (body.location?.regionId || body.regionId) updateData.regionId = body.location?.regionId || body.regionId;

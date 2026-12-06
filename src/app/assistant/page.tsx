@@ -6,17 +6,10 @@ import {
   Sparkles,
   Send,
   User,
-  Swords,
-  Trophy,
-  MapPin,
-  HelpCircle,
-  Flame,
   ShieldCheck,
-  CheckCircle2,
   ChevronRight,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
-import { EthoraEmblem } from "@/components/brand/EthoraLogo";
 
 // Clean message formatter that eliminates raw asterisks and creates clean esports typography
 const formatChatMessage = (text: string) => {
@@ -93,7 +86,7 @@ interface ChatMessage {
 }
 
 export default function EthoraAIAssistantPage() {
-  const { currentUser, tournaments, currentSession } = useEthora();
+  const { currentUser } = useEthora();
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -128,7 +121,7 @@ export default function EthoraAIAssistantPage() {
     scrollToBottom();
   }, [messages, typing]);
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim()) return;
 
@@ -143,65 +136,43 @@ export default function EthoraAIAssistantPage() {
     if (!textToSend) setInput("");
     setTyping(true);
 
-    // Generate contextually intelligent response
-    setTimeout(() => {
-      let replyText = "";
-      let suggestions: string[] = [];
-      let links: { label: string; href: string }[] = [];
-
-      const lower = text.toLowerCase();
-
-      if (lower.includes("tournament") || lower.includes("register") || lower.includes("competition")) {
-        replyText = `Based on current verified listings, there are active tournaments open for registration:
-1. Ethiopian National Valorant Masters 2026 (Double Elimination • 250,000 ETB Prize Pool • Millennium Hall Finals).
-2. Ethiopia EA SPORTS FC 24 National Championship (128 slots • 180,000 ETB Prize Pool • Sarbet Vanguard Arena).
-3. Horn of Africa PUBG Mobile Battlegrounds (32 squads • 120,000 ETB Prize Pool).
-
-Your ETHORA Passport verifies your eligibility to submit roster applications directly from the tournament portal.`;
-        links = [{ label: "Explore Tournaments", href: "/tournaments" }];
-        suggestions = ["How do brackets work?", "What are the rules for Valorant Masters?"];
-      } else if (lower.includes("ranking") || lower.includes("calculate") || lower.includes("points") || lower.includes("mmr")) {
-        replyText = `ETHORA's ranking calculation is game-specific and transparent:
-- Sanctioned Match Victories: Win matches in official events to earn +25 to +40 Rating Points based on opponent difficulty.
-- Tournament Placement Multiplier: Finishing in the top 3 of regional or national finals awards large prestige boosts (e.g., +150 to +300 pts).
-- Geographic Escalation: Consistent wins at the Community level qualify you for Woreda/City cups, then Zone, Regional, and the prestigious National Apex ranking.
-- Inactivity Decay: High-ranking athletes must play at least 1 verified match every 30 days to avoid minor point decay.`;
-        links = [{ label: "View Rankings", href: "/rankings" }];
-        suggestions = ["Who is currently Rank #1 in Ethiopia?", "How do I level up my rank?"];
-      } else if (lower.includes("hub") || lower.includes("addis") || lower.includes("lounge") || lower.includes("bole") || lower.includes("piassa")) {
-        replyText = `Top sanctioned esports centers and gaming lounges in Addis Ababa include:
-- Bole Medhanialem Cyber Lounge (Bole Sub-City): Elite high-refresh monitors and ultra-low ping fiber routes to Middle East & EU servers.
--  (Nifas Silk-Lafto): Console powerhouse hosting weekend EA FC 24 and Tekken 8 LANs.
--  (Arada Sub-City): The iconic birthplace of Ethiopian Counter-Strike and fighting games.
--  (Yeka Sub-City): Tactical FPS training grounds for rising 5v5 rosters.`;
-        suggestions = ["Find teammates in Bole", "Show upcoming LAN tournaments"];
-      } else if (lower.includes("bracket") || lower.includes("elimination") || lower.includes("format")) {
-        replyText = `Here is how competition formats work on ETHORA:
-- : Every roster gets two lives. Losing in the Upper Bracket drops you to the Lower Bracket, where you can battle back to the Grand Finals. Recommended for championships with cash prizes.
-- : Sudden-death knockouts. One defeat eliminates a team. Fast and thrilling for 1-day or weekend qualifiers.
-- : Rosters compete in round-robin pools (e.g., 4 groups of 4); top 2 from each group advance to elimination playoffs.`;
-        suggestions = ["Create a Double Elimination tournament", "How do I report match scores?"];
-      } else {
-        replyText = `I analyzed your inquiry against ETHORA's competitive network database. You can manage your verified game handles in your dashboard, explore active regional circuits, or check with tournament directors. Let me know if you would like me to recommend specific tournaments or break down your ranking progression!`;
-        suggestions = [
-          "Recommend tournaments for me",
-          "How is my national rank calculated?",
-          "Browse open tournament brackets",
-        ];
-      }
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text.trim(),
+          gamerId: currentUser?.id,
+        }),
+      });
+      const data = await res.json();
 
       const aiMsg: ChatMessage = {
         id: `msg-${Date.now()}`,
         sender: "ai",
-        text: replyText,
+        text: data.reply || "Unable to reach ETHORA AI Coach right now.",
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        suggestions,
-        links,
+        suggestions: data.suggestions || [
+          "Analyze my recorded stats & training plan",
+          "Which tournaments are open right now?",
+        ],
+        links: data.links || [{ label: "Browse Tournaments", href: "/tournaments" }],
       };
 
       setMessages((prev) => [...prev, aiMsg]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}`,
+          sender: "ai",
+          text: "Connection error reaching the ETHORA Coach API. Please try again.",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
       setTyping(false);
-    }, 800);
+    }
   };
 
   return (

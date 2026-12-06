@@ -3,19 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  Settings,
   MapPin,
-  User,
-  ShieldCheck,
   Save,
   ArrowLeft,
   CheckCircle2,
-  Upload,
-  Sparkles,
   Camera,
+  GraduationCap,
+  Users,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
-import { ETHIOPIA_GEOGRAPHY, getZonesByRegion, getWoredasByZone } from "@/data/geography";
+import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES, getZonesByRegion, getWoredasByZone } from "@/data/geography";
 import { compressAndEncodeImage, PRESET_AVATARS } from "@/lib/imageUpload";
 
 export default function ProfileSettingsPage() {
@@ -26,6 +23,11 @@ export default function ProfileSettingsPage() {
   const [gamerTag, setGamerTag] = useState(currentUser?.gamerTag || "ViperX");
   const [realName, setRealName] = useState(currentUser?.realName || "Yared Tadesse");
   const [bio, setBio] = useState(currentUser?.bio || "");
+  const [universityId, setUniversityId] = useState(currentUser?.universityId || "");
+  const [lookingForSquad, setLookingForSquad] = useState(Boolean(currentUser?.lookingForSquad));
+  const [preferredRolesText, setPreferredRolesText] = useState(
+    (currentUser?.preferredRoles || ["Entry Fragger", "Duelist"]).join(", ")
+  );
 
   const [regionId, setRegionId] = useState(currentUser?.location.regionId || "reg-aa");
   const [zoneId, setZoneId] = useState(currentUser?.location.zoneId || "zone-aa-central");
@@ -62,12 +64,21 @@ export default function ProfileSettingsPage() {
     const currentRegion = ETHIOPIA_GEOGRAPHY.find((r) => r.id === regionId);
     const currentZone = zones.find((z) => z.id === zoneId);
     const currentWoreda = woredas.find((w) => w.id === woredaId);
+    const selectedUni = ETHIOPIAN_UNIVERSITIES.find((u) => u.id === universityId);
+    const parsedRoles = preferredRolesText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     updateGamerProfile(currentUser.id, {
       avatar,
       gamerTag,
       realName,
       bio,
+      universityId: selectedUni?.id || undefined,
+      universityName: selectedUni?.name || undefined,
+      lookingForSquad,
+      preferredRoles: parsedRoles,
       location: {
         regionId,
         regionName: currentRegion?.name || "Addis Ababa",
@@ -312,6 +323,63 @@ export default function ProfileSettingsPage() {
               placeholder="e.g. Bole Medhanialem Cyber Lounge"
             />
           </div>
+        </div>
+
+        {/* UNIVERSITY & SQUAD FINDER PREFERENCES */}
+        <div className="space-y-4 pt-4 border-t border-[#232A42]">
+          <div className="flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 font-mono">
+              University League &amp; Squad Finder Status
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                University / Campus Affiliation (Optional)
+              </label>
+              <select
+                value={universityId}
+                onChange={(e) => setUniversityId(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-white text-sm"
+              >
+                <option value="">Independent / Not in University League</option>
+                {ETHIOPIAN_UNIVERSITIES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.shortName} — {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                Preferred Competitive Roles (Comma-Separated)
+              </label>
+              <input
+                type="text"
+                value={preferredRolesText}
+                onChange={(e) => setPreferredRolesText(e.target.value)}
+                placeholder="e.g. Duelist, IGL, Sniper"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#232A42] bg-[#141826] text-white text-sm"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-3 p-3.5 rounded-xl border border-[#232A42] bg-[#141826] cursor-pointer hover:border-emerald-500/40 transition">
+            <input
+              type="checkbox"
+              checked={lookingForSquad}
+              onChange={(e) => setLookingForSquad(e.target.checked)}
+              className="w-4 h-4 accent-emerald-500"
+            />
+            <div className="flex items-center gap-2 text-xs">
+              <Users className="w-4 h-4 text-emerald-400" />
+              <span className="font-bold text-white">Mark me as &quot;Looking for Squad (LFS)&quot;</span>
+              <span className="text-slate-400">— Team captains can scout and recruit you in Gamer Discovery</span>
+            </div>
+          </label>
         </div>
 
         <div className="pt-4 border-t border-[#232A42] flex justify-end">

@@ -40,7 +40,9 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
             id: "wor-bole",
             name: "Bole Sub-City",
             communities: [
+              "Addis Wolves Gaming Lounge",
               "Bole Medhanialem Cyber Lounge",
+              "Atlas Gaming Arena",
               "Bole Atlas Gaming Arena",
               "Rwanda Esports Club",
               "Bole Michael Net",
@@ -50,7 +52,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-kirkos",
             name: "Kirkos Sub-City",
-            communities: ["Meskel Square Esports Zone", "Kazanchis High-Ping Arena", "Beklo Bet Hub"],
+            communities: ["Kazanchis LAN Hub", "Meskel Square Esports Zone", "Kazanchis High-Ping Arena", "Beklo Bet Hub"],
           },
           {
             id: "wor-arada",
@@ -66,7 +68,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-yeka",
             name: "Yeka Sub-City",
-            communities: ["Megenagna Cyber Apex", "CMC Esports Lab", "Kotebe Gamers Union"],
+            communities: ["Megenagna Gaming Hub", "Megenagna Cyber Apex", "CMC Esports Lab", "Kotebe Gamers Union"],
           },
           {
             id: "wor-lemikura",
@@ -108,7 +110,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-bishoftu",
             name: "Bishoftu City",
-            communities: ["Bishoftu Crater Esports", "Babogaya Gaming Hub"],
+            communities: ["Bishoftu LAN Base", "Bishoftu Crater Esports", "Babogaya Gaming Hub"],
           },
           {
             id: "wor-burayu",
@@ -129,7 +131,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-adama",
             name: "Adama City",
-            communities: ["Adama University Esports", "Posta Bet Gaming Club", "Wonji Road Gamers"],
+            communities: ["Adama Cyber Grid", "Adama University Esports", "Posta Bet Gaming Club", "Wonji Road Gamers"],
           },
         ],
       },
@@ -172,7 +174,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-gondar-city",
             name: "Gondar City",
-            communities: ["Fasil Castle Gamers", "Maraki Campus League", "Piazza Gondar Esports"],
+            communities: ["Gonder Castle Cyber Lounge", "Fasil Castle Gamers", "Maraki Campus League", "Piazza Gondar Esports"],
           },
         ],
       },
@@ -204,7 +206,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-mekelle-city",
             name: "Mekelle City",
-            communities: ["Ayder Tech Gamers", "Hawelti Gaming Hub", "MIt Mekelle Esports"],
+            communities: ["Mekelle Esports Hub", "Ayder Tech Gamers", "Hawelti Gaming Hub", "MIt Mekelle Esports"],
           },
         ],
       },
@@ -225,7 +227,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-hawassa-city",
             name: "Hawassa City",
-            communities: ["Lake Hawassa Esports Resort", "Piazza Hawassa Gamers", "Menhariya Cyber"],
+            communities: ["Hawassa Cyber Arena", "Lake Hawassa Esports Resort", "Piazza Hawassa Gamers", "Menhariya Cyber"],
           },
         ],
       },
@@ -246,7 +248,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-diredawa-city",
             name: "Dire Dawa City",
-            communities: ["Railway City Gamers", "Kezira Esports Club", "Megala Cyber Lounge"],
+            communities: ["Dire Dawa Cyber Lounge", "Railway City Gamers", "Kezira Esports Club", "Megala Cyber Lounge"],
           },
         ],
       },
@@ -267,7 +269,7 @@ export const ETHIOPIA_GEOGRAPHY: RegionData[] = [
           {
             id: "wor-harar-city",
             name: "Harar Jugol",
-            communities: ["Jugol Walled City Gamers", "Ras Makonnen Esports Lab"],
+            communities: ["Jugol Gaming Guild", "Jugol Walled City Gamers", "Ras Makonnen Esports Lab"],
           },
         ],
       },
@@ -328,4 +330,89 @@ export function formatLocationBreadcrumb(
   parts.push("Ethiopia");
   return parts.join(" • ");
 }
+
+export interface UniversityData {
+  id: string;
+  name: string;
+  shortName: string;
+  city: string;
+  regionId: string;
+  regionName: string;
+  campuses: string[];
+}
+
+export const ETHIOPIAN_UNIVERSITIES: UniversityData[] = [
+  {
+    id: "uni-aau",
+    name: "Addis Ababa University",
+    shortName: "AAU",
+    city: "Addis Ababa",
+    regionId: "reg-aa",
+    regionName: "Addis Ababa",
+    campuses: ["4 Kilo Science Campus", "5 Kilo Engineering (AAiT)", "6 Kilo Main Campus"],
+  },
+  {
+    id: "uni-ju",
+    name: "Jimma University",
+    shortName: "JU",
+    city: "Jimma",
+    regionId: "reg-oromia",
+    regionName: "Oromia",
+    campuses: ["Main Campus", "JiT Engineering Campus"],
+  },
+  {
+    id: "uni-astu",
+    name: "Adama Science & Technology University",
+    shortName: "ASTU",
+    city: "Adama",
+    regionId: "reg-oromia",
+    regionName: "Oromia",
+    campuses: ["ASTU Main Campus"],
+  },
+  {
+    id: "uni-bdu",
+    name: "Bahir Dar University",
+    shortName: "BDU",
+    city: "Bahir Dar",
+    regionId: "reg-amhara",
+    regionName: "Amhara",
+    campuses: ["Poly Campus (BiT)", "Peda Main Campus"],
+  },
+  {
+    id: "uni-hu",
+    name: "Hawassa University",
+    shortName: "HU",
+    city: "Hawassa",
+    regionId: "reg-sidama",
+    regionName: "Sidama",
+    campuses: ["Main Campus", "IoT Campus"],
+  },
+  {
+    id: "uni-mu",
+    name: "Mekelle University",
+    shortName: "MU",
+    city: "Mekelle",
+    regionId: "reg-tigray",
+    regionName: "Tigray",
+    campuses: ["Endayesus Main", "EiT-M Engineering"],
+  },
+  {
+    id: "uni-hru",
+    name: "Haramaya University",
+    shortName: "HRU",
+    city: "Haramaya / Dire Dawa",
+    regionId: "reg-oromia",
+    regionName: "Oromia",
+    campuses: ["Haramaya Main Campus"],
+  },
+  {
+    id: "uni-aastu",
+    name: "Addis Ababa Science & Technology University",
+    shortName: "AASTU",
+    city: "Addis Ababa (Akaki Kality)",
+    regionId: "reg-aa",
+    regionName: "Addis Ababa",
+    campuses: ["Kilinto Engineering Campus"],
+  },
+];
 
