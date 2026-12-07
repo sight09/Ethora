@@ -11,13 +11,17 @@ import {
   Gamepad2,
   Calendar,
   Share2,
+  Sparkles,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB, getRankTier } from "@/lib/utils";
+import { RatingBreakdownCard } from "@/components/profile/RatingBreakdownCard";
+import { ShareCardModal } from "@/components/share/ShareCardModal";
 
 export default function ProfilePage() {
   const { currentUser, gamers } = useEthora();
   const [copied, setCopied] = useState(false);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
 
   // If no user is logged in, show default pro gamer profile (gamer-1)
   const profile = currentUser || gamers[0];
@@ -41,6 +45,14 @@ export default function ProfilePage() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A12] via-[#0A0A12]/40 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A12]/60 via-transparent to-[#0A0A12]/60" />
         <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2 z-20">
+          <button
+            type="button"
+            onClick={() => setShareCardOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold border border-violet-400/40 flex items-center gap-2 transition shadow-lg"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Story Card</span>
+          </button>
           <button
             onClick={handleShare}
             className="px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/90 text-white text-xs font-bold border border-white/20 backdrop-blur-md flex items-center gap-2 transition"
@@ -188,6 +200,9 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            {/* Transparent ETHORA Rating Breakdown */}
+            <RatingBreakdownCard profile={profile} />
+
             {/* Official Match History */}
             <div className="rounded-2xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-6 space-y-4">
               <h2 className="text-base font-bold text-white font-mono flex items-center gap-2">
@@ -329,6 +344,13 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      <ShareCardModal
+        open={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        mode="player"
+        profile={profile}
+      />
     </div>
   );
 }

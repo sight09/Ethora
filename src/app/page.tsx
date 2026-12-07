@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Users, Trophy, Globe, ChevronDown, Rocket, Crown, Play, Search, Menu, X } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import "./landing.css";
+import { EthiopiaInteractiveMap } from "@/components/ethiopia/EthiopiaInteractiveMap";
 
 interface Champion {
   rank: string;
@@ -655,6 +656,11 @@ export default function EthoraLandingPage() {
           </div>
         </div>
       </section>
+
+      {/* 4.5 INTERACTIVE ETHIOPIA MAP */}
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 relative z-10">
+        <EthiopiaInteractiveMap />
+      </div>
 
       {/* 5. JOIN SECTION (HOODED MASCOT CTA BANNER) */}
       <section className="join-section">

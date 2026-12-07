@@ -95,7 +95,12 @@ interface EthoraContextType {
     matchId: string,
     score1: number,
     score2: number,
-    winnerParticipantId: string
+    winnerParticipantId: string,
+    proofOptions?: {
+      proofVerified?: boolean;
+      proofScreenshot?: string;
+      verifiedBy?: string;
+    }
   ) => void;
   updateMatchRoom: (
     tournamentId: string,
@@ -908,14 +913,48 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return id;
   };
 
+  const refreshGamersFromApi = () => {
+    fetch("/api/gamers")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.gamers) && data.gamers.length > 0) {
+          saveGamersState(
+            data.gamers.map((g: GamerProfile & { regionId?: string; regionName?: string; zoneId?: string; zoneName?: string; woredaId?: string; woredaName?: string; communityName?: string }) => ({
+              ...g,
+              avatar: normalizeAvatarPath(g.avatar),
+              connectedGames: Array.isArray(g.connectedGames) ? g.connectedGames : [],
+              matchHistory: Array.isArray(g.matchHistory) ? g.matchHistory : [],
+              achievements: Array.isArray(g.achievements) ? g.achievements : [],
+              location: {
+                regionId: g.location?.regionId || g.regionId || "reg-aa",
+                regionName: g.location?.regionName || g.regionName || "Addis Ababa",
+                zoneId: g.location?.zoneId || g.zoneId || "zone-aa-central",
+                zoneName: g.location?.zoneName || g.zoneName || "Central Addis",
+                woredaId: g.location?.woredaId || g.woredaId || "wor-bole",
+                woredaName: g.location?.woredaName || g.woredaName || "Bole Sub-City",
+                communityName: g.location?.communityName || g.communityName || "",
+              },
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  };
+
   const updateBracketMatch = (
     tournamentId: string,
     matchId: string,
     score1: number,
     score2: number,
-    winnerParticipantId: string
+    winnerParticipantId: string,
+    proofOptions?: {
+      proofVerified?: boolean;
+      proofScreenshot?: string;
+      verifiedBy?: string;
+    }
   ) => {
     let finalBrackets: BracketMatch[] = [];
+    const proofVerified = proofOptions?.proofVerified ?? true;
     const updatedTournaments = tournaments.map((t) => {
       if (t.id === tournamentId && t.brackets) {
         let completedMatch: BracketMatch | null = null;
@@ -941,6 +980,12 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             const updatedM: BracketMatch = {
               ...match,
               status: "completed" as const,
+              proofVerified,
+              proofScreenshot: proofOptions?.proofScreenshot ?? match.proofScreenshot,
+              verifiedBy: proofVerified
+                ? proofOptions?.verifiedBy || currentSession.tag || "Tournament Referee"
+                : match.verifiedBy,
+              verifiedAt: proofVerified ? new Date().toISOString() : match.verifiedAt,
               participant1: {
                 ...match.participant1,
                 score: score1,
@@ -979,7 +1024,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     saveTournamentsState(updatedTournaments);
 
-    // Asynchronously sync updated bracket matches to SQLite database
+    // Asynchronously sync updated bracket matches & verified Elo to SQLite database
     fetch(`/api/tournaments/${tournamentId}/brackets`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -989,8 +1034,25 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         score1,
         score2,
         winnerParticipantId,
+        proofVerified,
+        proofScreenshot: proofOptions?.proofScreenshot,
+        verifiedBy: proofOptions?.verifiedBy || currentSession.tag || "Tournament Referee",
       }),
-    }).catch((err) => console.error("Failed to persist bracket score to DB:", err));
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.brackets)) {
+          saveTournamentsState(
+            tournaments.map((t) =>
+              t.id === tournamentId ? { ...t, brackets: data.brackets } : t
+            )
+          );
+          if (data.eloUpdate) {
+            refreshGamersFromApi();
+          }
+        }
+      })
+      .catch((err) => console.error("Failed to persist bracket score to DB:", err));
   };
 
   const updateMatchRoom = (
@@ -1001,9 +1063,54 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let finalBrackets: BracketMatch[] = [];
     const updatedTournaments = tournaments.map((t) => {
       if (t.id === tournamentId && t.brackets) {
-        const updatedBrackets = t.brackets.map((match) =>
-          match.id === matchId ? { ...match, ...updates } : match
-        );
+        let verifiedCompletedMatch: BracketMatch | null = null;
+        let winnerSlot: { id: string; name: string; tag: string; avatar: string } | null = null;
+
+        const firstPass = t.brackets.map((match) => {
+          if (match.id !== matchId) return match;
+          const merged: BracketMatch = { ...match, ...updates };
+          // Auto-verify if both players confirmed and score + screenshot proof exist
+          if (
+            merged.confirmedByP1 &&
+            merged.confirmedByP2 &&
+            merged.proofScreenshot &&
+            merged.claimedScore1 !== undefined &&
+            merged.claimedScore2 !== undefined
+          ) {
+            const p1Won = merged.claimedScore1 >= merged.claimedScore2;
+            merged.proofVerified = true;
+            merged.status = "completed";
+            merged.verifiedBy = "Dual-Player Proof Confirmation";
+            merged.verifiedAt = new Date().toISOString();
+            merged.participant1 = {
+              ...merged.participant1,
+              score: merged.claimedScore1,
+              isWinner: p1Won,
+            };
+            merged.participant2 = {
+              ...merged.participant2,
+              score: merged.claimedScore2,
+              isWinner: !p1Won,
+            };
+            verifiedCompletedMatch = merged;
+            winnerSlot = p1Won ? merged.participant1 : merged.participant2;
+          }
+          return merged;
+        });
+
+        const updatedBrackets = firstPass.map((m) => {
+          if (verifiedCompletedMatch && winnerSlot && m.round === verifiedCompletedMatch.round + 1) {
+            const targetMatchNum = Math.ceil(verifiedCompletedMatch.matchNumber / 2);
+            if (m.matchNumber === targetMatchNum) {
+              const goesToP1 = verifiedCompletedMatch.matchNumber % 2 === 1;
+              return goesToP1
+                ? { ...m, participant1: { ...winnerSlot, score: m.participant1?.score ?? 0, isWinner: false } }
+                : { ...m, participant2: { ...winnerSlot, score: m.participant2?.score ?? 0, isWinner: false } };
+            }
+          }
+          return m;
+        });
+
         finalBrackets = updatedBrackets;
         return { ...t, brackets: updatedBrackets };
       }
@@ -1019,7 +1126,21 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         matchId,
         matchRoomUpdates: updates,
       }),
-    }).catch((err) => console.error("Failed to persist match room to DB:", err));
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.brackets)) {
+          saveTournamentsState(
+            tournaments.map((t) =>
+              t.id === tournamentId ? { ...t, brackets: data.brackets } : t
+            )
+          );
+          if (data.eloUpdate) {
+            refreshGamersFromApi();
+          }
+        }
+      })
+      .catch((err) => console.error("Failed to persist match room to DB:", err));
   };
 
   const generateTournamentBracket = (tournamentId: string) => {

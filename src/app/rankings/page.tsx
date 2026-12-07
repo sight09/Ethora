@@ -11,16 +11,21 @@ import {
   ArrowUpDown,
   Crown,
   GraduationCap,
+  Flag,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { SUPPORTED_GAMES } from "@/data/games";
 import { getRankTier } from "@/lib/utils";
+import { EthiopiaInteractiveMap } from "@/components/ethiopia/EthiopiaInteractiveMap";
+import { RoadToNationals } from "@/components/ethiopia/RoadToNationals";
 
 export default function RankingsPage() {
   const { gamers } = useEthora();
 
   const [leagueMode, setLeagueMode] = useState<"national" | "university">("national");
+  const [showEthiopiaMap, setShowEthiopiaMap] = useState(false);
+  const [showRoadToNationals, setShowRoadToNationals] = useState(false);
   const [selectedUniversityId, setSelectedUniversityId] = useState<string>("all");
   const [selectedGameId, setSelectedGameId] = useState<string>("all");
   const [selectedRegionId, setSelectedRegionId] = useState<string>("all");
@@ -240,23 +245,64 @@ export default function RankingsPage() {
           </button>
         </div>
 
-        {leagueMode === "university" && (
-          <div className="sm:w-72">
-            <select
-              value={selectedUniversityId}
-              onChange={(e) => setSelectedUniversityId(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-amber-500/40 bg-[#0A0A12] text-xs font-semibold text-white focus:outline-none focus:border-amber-400"
-            >
-              <option value="all">All Ethiopian Universities ({universityStandings.length})</option>
-              {ETHIOPIAN_UNIVERSITIES.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.shortName} — {u.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowEthiopiaMap((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border transition ${
+              showEthiopiaMap
+                ? "bg-emerald-600 border-emerald-500 text-white"
+                : "bg-[#0A0A12] text-[#B8B3CC] hover:text-white border-[rgba(168,85,247,0.2)]"
+            }`}
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span>Ethiopia Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRoadToNationals((prev) => !prev)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border transition ${
+              showRoadToNationals
+                ? "bg-violet-600 border-violet-500 text-white"
+                : "bg-[#0A0A12] text-[#B8B3CC] hover:text-white border-[rgba(168,85,247,0.2)]"
+            }`}
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span>Road to Nationals</span>
+          </button>
+
+          {leagueMode === "university" && (
+            <div className="sm:w-64">
+              <select
+                value={selectedUniversityId}
+                onChange={(e) => setSelectedUniversityId(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-amber-500/40 bg-[#0A0A12] text-xs font-semibold text-white focus:outline-none focus:border-amber-400"
+              >
+                <option value="all">All Ethiopian Universities ({universityStandings.length})</option>
+                {ETHIOPIAN_UNIVERSITIES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.shortName} — {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
+
+      {showEthiopiaMap && (
+        <EthiopiaInteractiveMap
+          onSelectRegion={(regionId) => {
+            setLeagueMode("national");
+            setSelectedRegionId(regionId);
+            setSelectedZoneId("all");
+            setSelectedWoredaId("all");
+            setSelectedHub("all");
+          }}
+        />
+      )}
+
+      {showRoadToNationals && <RoadToNationals />}
 
       {/* INTER-UNIVERSITY TEAM STANDINGS BOARD (Shown in University Mode) */}
       {leagueMode === "university" && universityStandings.length > 0 && (

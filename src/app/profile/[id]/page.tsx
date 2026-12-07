@@ -9,14 +9,18 @@ import {
   Gamepad2,
   Share2,
   ArrowLeft,
+  Sparkles,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB, getRankTier } from "@/lib/utils";
+import { RatingBreakdownCard } from "@/components/profile/RatingBreakdownCard";
+import { ShareCardModal } from "@/components/share/ShareCardModal";
 
 export default function DynamicGamerProfilePage() {
   const params = useParams();
   const { gamers } = useEthora();
   const [copied, setCopied] = useState(false);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
 
   const gamerId = params?.id as string;
   const profile = gamers.find((g) => g.id === gamerId) || gamers[0];
@@ -48,7 +52,15 @@ export default function DynamicGamerProfilePage() {
             <span>Back to Rankings</span>
           </Link>
         </div>
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center gap-2 z-20">
+          <button
+            type="button"
+            onClick={() => setShareCardOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold border border-violet-400/40 flex items-center gap-2 transition shadow-lg"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Story Card</span>
+          </button>
           <button
             onClick={handleShare}
             className="px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/90 text-white text-xs font-bold border border-white/20 backdrop-blur-md flex items-center gap-2 transition"
@@ -190,6 +202,9 @@ export default function DynamicGamerProfilePage() {
                 ))}
               </div>
             </div>
+
+            {/* Transparent ETHORA Rating Breakdown */}
+            <RatingBreakdownCard profile={profile} />
           </div>
 
           <div className="lg:col-span-4 space-y-8">
@@ -224,6 +239,13 @@ export default function DynamicGamerProfilePage() {
           </div>
         </div>
       </div>
+
+      <ShareCardModal
+        open={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        mode="player"
+        profile={profile}
+      />
     </div>
   );
 }

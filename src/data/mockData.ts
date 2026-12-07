@@ -80,6 +80,8 @@ export interface GamerProfile {
     score: string;
     result: "win" | "loss";
     ratingChange: number;
+    verified?: boolean;
+    explanation?: string;
   }[];
 }
 
@@ -113,6 +115,14 @@ export interface BracketMatch {
   claimedScore1?: number;
   claimedScore2?: number;
   claimedByTag?: string;
+  proofScreenshot?: string;
+  confirmedByP1?: boolean;
+  confirmedByP2?: boolean;
+  proofVerified?: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  eloApplied?: boolean;
+  eloDeltaApplied?: number;
 }
 
 export interface DisputeReport {

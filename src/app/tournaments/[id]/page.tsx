@@ -19,11 +19,16 @@ import {
   KeyRound,
   Flag,
   Radio,
+  ShieldCheck,
+  Upload,
+  Share2,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
 import { BracketMatch } from "@/data/mockData";
 import { EthiopianCheckoutModal } from "@/components/tournament/EthiopianCheckoutModal";
+import { compressAndEncodeImage } from "@/lib/imageUpload";
+import { ShareCardModal } from "@/components/share/ShareCardModal";
 
 export default function TournamentDetailPage() {
   const params = useParams();
@@ -56,6 +61,10 @@ export default function TournamentDetailPage() {
   const [disputeDetails, setDisputeDetails] = useState("");
   const [disputeSubmitted, setDisputeSubmitted] = useState(false);
   const [roomFeedback, setRoomFeedback] = useState<string | null>(null);
+  const [proofScreenshotInput, setProofScreenshotInput] = useState("");
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [verifyResultOnLock, setVerifyResultOnLock] = useState(true);
+  const [shareMatchTarget, setShareMatchTarget] = useState<BracketMatch | null>(null);
 
   const tournament = tournaments.find((t) => t.id === tournamentId) || tournaments[0];
 
@@ -78,6 +87,8 @@ export default function TournamentDetailPage() {
     setDisputeMode(false);
     setDisputeSubmitted(false);
     setRoomFeedback(null);
+    setProofScreenshotInput(m.proofScreenshot || "");
+    setVerifyResultOnLock(m.proofVerified ?? true);
   };
 
   const handleSaveScore = (e: React.FormEvent) => {
@@ -92,9 +103,69 @@ export default function TournamentDetailPage() {
       activeMatch.id,
       Number(score1),
       Number(score2),
-      winnerId
+      winnerId,
+      {
+        proofVerified: verifyResultOnLock,
+        proofScreenshot: proofScreenshotInput.trim() || undefined,
+        verifiedBy: currentSession.tag || tournament.organizer.name,
+      }
     );
     setActiveMatch(null);
+  };
+
+  const handleProofFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeMatch) return;
+    try {
+      setUploadingProof(true);
+      const compressed = await compressAndEncodeImage(file, {
+        maxWidth: 900,
+        maxHeight: 700,
+        quality: 0.78,
+      });
+      setProofScreenshotInput(compressed);
+      updateMatchRoom(tournament.id, activeMatch.id, {
+        proofScreenshot: compressed,
+      });
+      setActiveMatch({ ...activeMatch, proofScreenshot: compressed });
+      setRoomFeedback("Match proof screenshot uploaded and attached.");
+    } catch {
+      setRoomFeedback("Could not read screenshot file. Try pasting an image URL instead.");
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
+  const handleConfirmMatchProof = (slot: 1 | 2) => {
+    if (!activeMatch) return;
+    const updates: Partial<BracketMatch> = {
+      claimedScore1: Number(score1),
+      claimedScore2: Number(score2),
+      claimedByTag: activeMatch.claimedByTag || currentUser?.gamerTag || currentSession.tag || "Player",
+      proofScreenshot: proofScreenshotInput.trim() || activeMatch.proofScreenshot,
+      ...(slot === 1 ? { confirmedByP1: true } : { confirmedByP2: true }),
+    };
+
+    const nextMatch: BracketMatch = { ...activeMatch, ...updates };
+    const bothConfirmed = Boolean(nextMatch.confirmedByP1 && nextMatch.confirmedByP2 && nextMatch.proofScreenshot);
+    updateMatchRoom(tournament.id, activeMatch.id, updates);
+
+    if (bothConfirmed) {
+      const p1Won = Number(score1) >= Number(score2);
+      setActiveMatch({
+        ...nextMatch,
+        proofVerified: true,
+        status: "completed",
+        participant1: { ...nextMatch.participant1, score: Number(score1), isWinner: p1Won },
+        participant2: { ...nextMatch.participant2, score: Number(score2), isWinner: !p1Won },
+      });
+      setRoomFeedback("Both players confirmed score & proof — Match is now VERIFIED and counted toward rankings!");
+    } else {
+      setActiveMatch(nextMatch);
+      setRoomFeedback(
+        `Player ${slot} confirmation saved.${!nextMatch.proofScreenshot ? " Upload a match screenshot to complete proof verification." : " Waiting for opponent confirmation or referee lock."}`
+      );
+    }
   };
 
   const handleClaimScore = () => {
@@ -416,6 +487,11 @@ export default function TournamentDetailPage() {
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pb-1.5 border-b border-[#232A42]">
                         <span className="flex items-center gap-1.5">
                           Match #{m.matchNumber}
+                          {m.proofVerified && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold inline-flex items-center gap-0.5">
+                              <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                            </span>
+                          )}
                           <span className="text-violet-400 opacity-0 group-hover:opacity-100 transition">• Open Room →</span>
                         </span>
                         <span className={`font-mono font-bold ${m.status === "in_progress" ? "text-emerald-400" : "text-cyan-300"}`}>
@@ -481,6 +557,11 @@ export default function TournamentDetailPage() {
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pb-1.5 border-b border-[#232A42]">
                         <span className="flex items-center gap-1.5">
                           Match #{m.matchNumber}
+                          {m.proofVerified && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold inline-flex items-center gap-0.5">
+                              <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                            </span>
+                          )}
                           <span className="text-violet-400 opacity-0 group-hover:opacity-100 transition">• Open Room →</span>
                         </span>
                         <span className={`font-mono font-bold ${m.status === "in_progress" ? "text-emerald-400" : "text-cyan-300"}`}>
@@ -542,9 +623,14 @@ export default function TournamentDetailPage() {
                       className="rounded-2xl border-2 border-amber-500/60 bg-[#0E111A] p-5 space-y-3 shadow-glow-gold transition cursor-pointer hover:border-amber-400 group"
                     >
                       <div className="flex items-center justify-between text-[11px] pb-2 border-b border-[#232A42]">
-                        <span className="font-bold text-amber-400 flex items-center gap-1">
+                        <span className="font-bold text-amber-400 flex items-center gap-1.5">
                           <Trophy className="w-3.5 h-3.5" />
                           CHAMPIONSHIP MATCH
+                          {m.proofVerified && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold inline-flex items-center gap-0.5">
+                              <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                            </span>
+                          )}
                         </span>
                         <span className="font-mono text-xs text-emerald-400 font-bold">
                           {m.status === "in_progress" ? "● LIVE" : m.status.toUpperCase()}
@@ -747,6 +833,15 @@ export default function TournamentDetailPage() {
                   >
                     {activeMatch.status === "in_progress" ? "● LIVE MATCH ROOM" : activeMatch.status.toUpperCase()}
                   </span>
+                  {activeMatch.proofVerified ? (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 inline-flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3" /> Verified Result
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                      Proof Pending
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-lg font-bold text-white font-mono mt-1.5">
                   {activeMatch.participant1.name} vs {activeMatch.participant2.name}
@@ -755,12 +850,22 @@ export default function TournamentDetailPage() {
                   {activeMatch.scheduledTime} • {activeMatch.scheduledVenue || tournament.location.venueName}
                 </p>
               </div>
-              <button
-                onClick={() => setActiveMatch(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141826]"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShareMatchTarget(activeMatch)}
+                  className="px-2.5 py-1.5 rounded-lg border border-violet-500/30 bg-violet-600/15 hover:bg-violet-600/30 text-violet-200 text-[11px] font-bold flex items-center gap-1 transition"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share Card</span>
+                </button>
+                <button
+                  onClick={() => setActiveMatch(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141826]"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             {roomFeedback && (
@@ -890,6 +995,78 @@ export default function TournamentDetailPage() {
               </div>
             )}
 
+            {/* Verified Match Proof Section */}
+            <div className="rounded-xl border border-[#232A42] bg-[#0A0A12] p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-bold uppercase text-emerald-300 font-mono flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  Verified Match Proof (Counts Toward Rankings)
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Both confirm + screenshot OR Referee lock
+                </span>
+              </div>
+
+              {/* Screenshot Proof Upload & URL */}
+              <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <label className="cursor-pointer px-3 py-2 rounded-lg border border-violet-500/40 bg-violet-950/30 hover:bg-violet-900/40 text-violet-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingProof ? "Uploading..." : "Upload Screenshot"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleProofFileChange}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={proofScreenshotInput.startsWith("data:") ? "Uploaded screenshot attached ✓" : proofScreenshotInput}
+                  onChange={(e) => setProofScreenshotInput(e.target.value)}
+                  placeholder="Or paste post-match scoreboard image URL..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#141826] border border-[#232A42] text-xs text-white"
+                />
+              </div>
+
+              {(proofScreenshotInput || activeMatch.proofScreenshot) && (
+                <div className="rounded-lg overflow-hidden border border-[#232A42] bg-[#141826] max-h-40 flex items-center justify-center">
+                  <img
+                    src={proofScreenshotInput || activeMatch.proofScreenshot}
+                    alt="Match proof screenshot"
+                    className="max-h-40 w-auto object-contain"
+                  />
+                </div>
+              )}
+
+              {/* Dual Player Confirmation */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleConfirmMatchProof(1)}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
+                    activeMatch.confirmedByP1
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
+                  }`}
+                >
+                  <span className="truncate">{activeMatch.participant1.name}</span>
+                  <span>{activeMatch.confirmedByP1 ? "Confirmed ✓" : "Confirm Result"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleConfirmMatchProof(2)}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
+                    activeMatch.confirmedByP2
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
+                  }`}
+                >
+                  <span className="truncate">{activeMatch.participant2.name}</span>
+                  <span>{activeMatch.confirmedByP2 ? "Confirmed ✓" : "Confirm Result"}</span>
+                </button>
+              </div>
+            </div>
+
             {/* Score Reporting OR Dispute Form */}
             {!disputeMode ? (
               <form onSubmit={handleSaveScore} className="space-y-4">
@@ -943,12 +1120,23 @@ export default function TournamentDetailPage() {
                       Claim Result
                     </button>
                     {isOrganizer && (
-                      <button
-                        type="submit"
-                        className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase transition"
-                      >
-                        Lock Score & Advance
-                      </button>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="flex items-center gap-1.5 text-[11px] text-emerald-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={verifyResultOnLock}
+                            onChange={(e) => setVerifyResultOnLock(e.target.checked)}
+                            className="rounded border-[#232A42] bg-[#141826] text-emerald-500"
+                          />
+                          <span>Verify &amp; Count Elo</span>
+                        </label>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase transition"
+                        >
+                          {verifyResultOnLock ? "Verify, Lock & Advance" : "Save Provisional"}
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1018,6 +1206,15 @@ export default function TournamentDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Shareable Match Card Modal */}
+      <ShareCardModal
+        open={Boolean(shareMatchTarget)}
+        onClose={() => setShareMatchTarget(null)}
+        mode="match"
+        match={shareMatchTarget || undefined}
+        tournament={tournament}
+      />
     </div>
   );
 }
