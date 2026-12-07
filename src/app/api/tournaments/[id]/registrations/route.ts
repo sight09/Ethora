@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // PATCH /api/tournaments/[id]/registrations - Approve, waitlist, reject, or verify payment for a tournament entry
 export async function PATCH(
   req: Request,

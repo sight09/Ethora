@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { unlockAchievementForGamer } from "@/lib/achievements";
 
+export const dynamic = "force-dynamic";
+
 // GET /api/teams - List all competitive teams from SQLite
 export async function GET() {
   try {

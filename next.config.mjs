@@ -9,6 +9,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    outputFileTracingIncludes: {
+      "/api/**": ["./prisma/ethora.db"],
+    },
+  },
   webpack: (config) => {
     config.cache = false;
     return config;

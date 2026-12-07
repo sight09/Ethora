@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { unlockAchievementForGamer } from "@/lib/achievements";
 
+export const dynamic = "force-dynamic";
+
 // POST /api/tournaments/[id]/register - Record paid/free registration in SQLite
 export async function POST(
   req: Request,

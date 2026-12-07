@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 // GET /api/gamers - Fetch all gamers from SQLite ordered by rating
 export async function GET() {
   try {
