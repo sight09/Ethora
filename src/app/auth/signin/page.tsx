@@ -20,13 +20,14 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
-import { useEthora, DEMO_ACCOUNTS, DemoAccount, RoleType } from "@/context/EthoraContext";
+import { useEthora, DEMO_ACCOUNTS, DemoAccount } from "@/context/EthoraContext";
 import { InteractiveAuthMascot } from "@/components/auth/InteractiveAuthMascot";
 import { OAuthModal } from "@/components/auth/OAuthModal";
+import { RoleRegistrationForm } from "@/components/auth/RoleRegistrationForm";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { login, signUpUser } = useEthora();
+  const { signInAccount } = useEthora();
 
   // Social OAuth Simulation state
   const [oauthProvider, setOauthProvider] = useState<"discord" | "google" | "twitch" | null>(null);
@@ -40,70 +41,44 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Register inputs
-  const [regName, setRegName] = useState("");
-  const [regTag, setRegTag] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regRole, setRegRole] = useState<RoleType>("gamer");
-  const [regPassword, setRegPassword] = useState("");
-
   // UI state
   const [loading, setLoading] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState<string>("demo-viper");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Quick-fill helper for simulation mode
   const handleSelectDemoAccount = (account: DemoAccount) => {
     setSelectedDemoId(account.id);
     setEmail(account.email);
     setPassword(account.password);
+    setAuthError(null);
     setStatusNotice(`Auto-filled: ${account.tag}`);
     setTimeout(() => {
       setStatusNotice(null);
     }, 2500);
   };
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthError(null);
     setLoading(true);
 
-    setTimeout(() => {
-      const result = login(email, password);
-      setLoading(false);
+    const result = await signInAccount(email, password);
+    setLoading(false);
 
-      if (result.success) {
-        if (result.session.role === "organizer" || result.session.role === "organization") {
-          router.push("/organizer");
-        } else if (result.session.role === "admin") {
-          router.push("/admin");
-        } else {
-          router.push("/dashboard");
-        }
-      }
-    }, 350);
-  };
+    if (!result.success || !result.session) {
+      setAuthError(result.error || "Invalid email or password.");
+      return;
+    }
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    setTimeout(() => {
-      const session = signUpUser({
-        name: regName || "New Competitor",
-        tag: regTag || "ProGamer",
-        email: regEmail || "gamer@ethora.et",
-        role: regRole,
-      });
-      setLoading(false);
-
-      if (session.role === "organizer" || session.role === "organization") {
-        router.push("/organizer");
-      } else if (session.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
-    }, 350);
+    if (result.session.role === "organizer" || result.session.role === "organization") {
+      router.push("/organizer");
+    } else if (result.session.role === "admin") {
+      router.push("/admin");
+    } else {
+      router.push("/dashboard");
+    }
   };
 
   return (
@@ -303,7 +278,7 @@ export default function SignInPage() {
           {/* RIGHT AREA: THE GLOWING VIOLET LOGIN CARD (Image 2) */}
           {/* ==================================================== */}
           <div className="auth-entry-card lg:col-span-6 flex flex-col items-center lg:items-end w-full">
-            <div className="w-full max-w-[460px] rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#14111F] px-4 py-5 sm:px-8 sm:py-7 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl relative overflow-hidden font-sans">
+            <div className="w-full max-w-[490px] max-h-[86vh] overflow-y-auto no-scrollbar rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#14111F] px-4 py-5 sm:px-7 sm:py-6 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl relative font-sans">
 
               {/* Soft purple ambient back-glow inside card */}
               <div className="absolute top-0 right-0 w-44 h-44 bg-[#A855F7]/15 rounded-full blur-[70px] pointer-events-none" />
@@ -380,6 +355,12 @@ export default function SignInPage() {
                       ✓
                     </span>
                   )}
+                </div>
+              )}
+
+              {activeTab === "login" && authError && (
+                <div className="mb-3 p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs">
+                  {authError}
                 </div>
               )}
 
@@ -540,104 +521,7 @@ export default function SignInPage() {
               {/* ================================================= */}
               {/* REGISTER TAB FORM                                 */}
               {/* ================================================= */}
-              {activeTab === "register" && (
-                <form onSubmit={handleRegister} className="space-y-3.5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={regName}
-                        onChange={(e) => setRegName(e.target.value)}
-                        placeholder="Dawit Alemu"
-                        className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                        Gamer Tag
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={regTag}
-                        onChange={(e) => setRegTag(e.target.value)}
-                        placeholder="ShadowStrike"
-                        className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="player@ethora.et"
-                      className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Role in Esports
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRegRole("gamer")}
-                        className={`py-2 px-3 rounded-xl text-[13px] font-[600] border transition ${regRole === "gamer"
-                          ? "bg-[#A855F7] border-[#A855F7] text-[#F4F1FF] shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                          : "bg-[#0A0A12] border-[rgba(168,85,247,0.25)] text-[#7D7896] hover:text-[#B8B3CC]"
-                          }`}
-                      >
-                        Gamer
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRegRole("organizer")}
-                        className={`py-2 px-3 rounded-xl text-[13px] font-[600] border transition ${regRole === "organizer"
-                          ? "bg-[#A855F7] border-[#A855F7] text-[#F4F1FF] shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                          : "bg-[#0A0A12] border-[rgba(168,85,247,0.25)] text-[#7D7896] hover:text-[#B8B3CC]"
-                          }`}
-                      >
-                        Organizer
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      placeholder="Create password"
-                      className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                    />
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-[#F4F1FF] font-[700] text-[15px] uppercase tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.45)] transition"
-                    >
-                      {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT →"}
-                    </button>
-                  </div>
-                </form>
-              )}
+              {activeTab === "register" && <RoleRegistrationForm />}
 
               {/* Bottom Community Footer Note */}
               <div className="mt-4 pt-3 border-t border-[rgba(168,85,247,0.2)] text-center">

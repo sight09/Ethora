@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { calculateEloDelta } from "@/lib/elo";
-import { canCompeteAsGamer, canManageTournaments, getRequestRole } from "@/lib/authRole";
+import { canCompeteAsGamer, canManageTournaments } from "@/lib/authRole";
+import { getServerRole } from "@/lib/sessionAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const callerRole = getRequestRole(req);
+    const callerRole = getServerRole(req);
     const isManager = canManageTournaments(callerRole);
     const isGamer = canCompeteAsGamer(callerRole);
     if (!isManager && !isGamer) {

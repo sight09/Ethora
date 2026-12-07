@@ -17,13 +17,23 @@ interface VerificationItem {
   gamerTag: string;
   realName: string;
   gameTitle: string;
+  accountType?: string;
+  organizationId?: string | null;
   submittedProof: string;
   submittedDate: string;
   status: string;
 }
 
 export default function AdminConsolePage() {
-  const { gamers, tournaments, disputes, resolveDispute, currentSession } = useEthora();
+  const {
+    gamers,
+    tournaments,
+    disputes,
+    resolveDispute,
+    currentSession,
+    refreshOrganizations,
+    refreshGamers,
+  } = useEthora();
 
   const [activeTab, setActiveTab] = useState<"overview" | "verifications" | "disputes" | "audit">("overview");
 
@@ -65,12 +75,17 @@ export default function AdminConsolePage() {
     setVerificationQueue((prev) =>
       prev.map((v) => (v.id === id ? { ...v, status: "approved" } : v))
     );
-    // Persist to SQLite
+    // Persist to DB and refresh verified statuses
     fetch("/api/admin/verifications", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({ id, status: "approved" }),
-    }).catch((err) => console.error("Failed to approve verification in DB:", err));
+    })
+      .then(() => {
+        refreshOrganizations();
+        refreshGamers();
+      })
+      .catch((err) => console.error("Failed to approve verification in DB:", err));
   };
 
   const handleRejectVerification = (id: string) => {
@@ -204,9 +219,12 @@ export default function AdminConsolePage() {
                 className="p-4 rounded-xl border border-[#232A42] bg-[#141826] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-bold text-white font-mono">{item.gamerTag}</span>
                     <span className="text-xs text-slate-400">({item.realName})</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-cyan-950 text-cyan-300 border border-cyan-700/40">
+                      {item.accountType || "gamer"}
+                    </span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-violet-950 text-violet-300">
                       {item.gameTitle}
                     </span>

@@ -48,7 +48,7 @@ model GamerProfile {
   winRate        Float                    @default(0)
   trustScore     Int                      @default(100)
   fairPlayWarnings Int                    @default(0)
-  verified       Boolean                  @default(true)
+  verified       Boolean                  @default(false)
   connectedGames String                   @default("[]") // JSON string of ConnectedGame[]
   matchHistory   String                   @default("[]") // JSON string of MatchRecord[]
   achievements   String                   @default("[]") // JSON string of Achievement[]
@@ -65,6 +65,7 @@ model Tournament {
   gameId               String
   gameName             String
   bannerUrl            String
+  organizerId          String                   @default("org-addis-esports")
   organizerTag         String                   @default("LCE")
   organizerName        String                   @default("Lion City Esports")
   organizerLogo        String?
@@ -146,6 +147,8 @@ model VerificationRequest {
   gamerTag       String
   realName       String
   gameTitle      String
+  accountType    String    @default("gamer") // gamer, organizer, organization
+  organizationId String?
   submittedProof String
   submittedDate  String
   status         String    @default("pending") // pending, approved, rejected
@@ -153,6 +156,32 @@ model VerificationRequest {
   reviewedBy     String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+}
+
+model Organization {
+  id                  String   @id
+  userId              String?  @unique
+  name                String
+  tag                 String   @unique
+  logo                String   @default("/images/avatars/avatar-lion.jpg")
+  banner              String?  @default("/images/ethora-stadium-banner.jpg")
+  bio                 String   @default("")
+  headquarters        String   @default("Addis Ababa, Ethiopia")
+  regionId            String   @default("reg-aa")
+  regionName          String   @default("Addis Ababa")
+  venueAddress        String   @default("")
+  contactEmail        String   @default("")
+  contactPhone        String   @default("")
+  verificationProof   String   @default("")
+  foundedYear         Int      @default(2026)
+  verified            Boolean  @default(false)
+  hostedTournaments   Int      @default(0)
+  trophiesWon         Int      @default(0)
+  openTryouts         Boolean  @default(false)
+  sponsoredTeams      String   @default("[]") // JSON string of string[]
+  tryoutDetails       String?  // JSON string of tryout object
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
 
 model Notification {

@@ -94,9 +94,18 @@ export default function ProfilePage() {
                 <span className="px-3 py-0.5 rounded-md font-mono text-[13px] font-[500] tabular-nums bg-[#A855F7]/20 text-[#F4F1FF] border border-[#A855F7]/40">
                   {profile.ethoraId}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full font-sans text-[12px] font-[600] uppercase bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20">
-                  Verified Athlete
-                </span>
+                {profile.verified ? (
+                  <span className="px-2.5 py-0.5 rounded-full font-sans text-[12px] font-[600] uppercase bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20">
+                    Verified Athlete
+                  </span>
+                ) : (
+                  <Link
+                    href="/profile/settings#verify"
+                    className="px-2.5 py-0.5 rounded-full font-sans text-[12px] font-[600] uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition"
+                  >
+                    Unverified · Request Verification →
+                  </Link>
+                )}
                 <span
                   className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold border ${
                     (profile.trustScore ?? 100) >= 85

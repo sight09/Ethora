@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getRequestRole } from "@/lib/authRole";
+import { ensureDbSeeded } from "@/lib/bootstrapDb";
+import { getServerRole } from "@/lib/sessionAuth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/gamers - Fetch all gamers from SQLite ordered by rating
+// GET /api/gamers - Fetch all gamers from database ordered by rating
 export async function GET() {
   try {
+    await ensureDbSeeded();
     const gamers = await prisma.gamerProfile.findMany({
       orderBy: {
         ratingPoints: "desc",
@@ -40,8 +42,8 @@ export async function GET() {
         communityName: g.communityName || "",
       },
       stats: {
-        tournamentsPlayed: Math.max(1, Math.floor(g.matchesPlayed / 10)),
-        tournamentsWon: Math.max(0, Math.floor(g.matchesWon / 12)),
+        tournamentsPlayed: Math.floor(g.matchesPlayed / 10),
+        tournamentsWon: Math.floor(g.matchesWon / 12),
         matchesPlayed: g.matchesPlayed,
         matchesWon: g.matchesWon,
         winRate: g.winRate,
@@ -85,7 +87,7 @@ export async function GET() {
 // POST /api/gamers - Upsert a gamer profile in SQLite
 export async function POST(req: Request) {
   try {
-    const callerRole = getRequestRole(req);
+    const callerRole = getServerRole(req);
     if (callerRole !== "gamer" && callerRole !== "admin") {
       return NextResponse.json(
         { success: false, error: "Forbidden: Only Gamers or Admins can update athlete profiles" },

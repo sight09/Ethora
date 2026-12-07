@@ -169,10 +169,16 @@ export default function OrganizationsPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0E111A] via-[#0E111A]/40 to-transparent" />
                   <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Verified Organization
-                    </span>
+                    {org.verified ? (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Verified Organization
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                        Pending Verification
+                      </span>
+                    )}
 
                     {org.openTryouts ? (
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 flex items-center gap-1.5">

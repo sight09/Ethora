@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { canManageTournaments, getRequestRole } from "@/lib/authRole";
+import { canManageTournaments } from "@/lib/authRole";
+import { getServerRole } from "@/lib/sessionAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const callerRole = getRequestRole(req);
+    const callerRole = getServerRole(req);
     if (!canManageTournaments(callerRole)) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Organizer, Organization, or Admin role required to review registrations" },

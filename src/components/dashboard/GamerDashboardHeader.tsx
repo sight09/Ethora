@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   MapPin,
@@ -8,6 +9,7 @@ import {
   Crown,
   Check,
   Copy,
+  Clock,
 } from "lucide-react";
 import { GamerProfile } from "@/data/mockData";
 
@@ -67,11 +69,13 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
               />
             </div>
             {/* Verified check badge */}
-            <div className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#0A0A12] p-0.5 shadow-md flex items-center justify-center">
-              <div className="w-full h-full rounded-full bg-[#38BDF8] flex items-center justify-center text-[#0A0A12]">
-                <Check className="w-4 h-4 stroke-[3]" />
+            {currentUser.verified && (
+              <div className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#0A0A12] p-0.5 shadow-md flex items-center justify-center">
+                <div className="w-full h-full rounded-full bg-[#38BDF8] flex items-center justify-center text-[#0A0A12]">
+                  <Check className="w-4 h-4 stroke-[3]" />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Identity details */}
@@ -100,12 +104,22 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
               </button>
             </div>
 
-            {/* Pro Gamer Tag Badge */}
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-[600] text-[#F4F1FF] bg-[#A855F7]/15 border border-[#A855F7]/40 shadow-[0_0_12px_rgba(168,85,247,0.25)]">
-                <Crown className="w-3.5 h-3.5 text-[#F5B82E]" />
-                <span>Pro Gamer</span>
-              </span>
+            {/* Competitor / Verification Status Badge */}
+            <div className="pt-0.5 flex flex-wrap items-center gap-2">
+              {currentUser.verified ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-[600] text-[#F4F1FF] bg-[#A855F7]/15 border border-[#A855F7]/40 shadow-[0_0_12px_rgba(168,85,247,0.25)]">
+                  <Crown className="w-3.5 h-3.5 text-[#F5B82E]" />
+                  <span>Verified Pro</span>
+                </span>
+              ) : (
+                <Link
+                  href="/profile/settings#verify"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-[600] text-amber-200 bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 transition"
+                >
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Unverified · Request Verification →</span>
+                </Link>
+              )}
             </div>
 
             {/* Location & Join Date */}
@@ -139,7 +153,7 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
                 Total Matches
               </span>
               <span className="text-[24px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums block leading-none">
-                {currentUser.stats?.matchesPlayed ?? 198}
+                {currentUser.stats?.matchesPlayed ?? 0}
               </span>
             </div>
 
@@ -150,11 +164,13 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
               </span>
               <div className="flex items-baseline gap-1.5 flex-wrap">
                 <span className="text-[24px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums leading-none">
-                  {currentUser.stats?.winRate ?? 71.7}%
+                  {currentUser.stats?.winRate ?? 0}%
                 </span>
-                <span className="text-[11px] sm:text-[12px] font-[600] text-[#22C55E] tabular-nums inline-flex items-center">
-                  ↑ +2%
-                </span>
+                {(currentUser.stats?.matchesPlayed ?? 0) > 0 && (
+                  <span className="text-[11px] sm:text-[12px] font-[600] text-[#22C55E] tabular-nums inline-flex items-center">
+                    ↑ +2%
+                  </span>
+                )}
               </div>
             </div>
 
@@ -168,7 +184,7 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
                   ETB
                 </div>
                 <span className="text-[20px] sm:text-[26px] font-[700] text-[#F5B82E] tabular-nums leading-none">
-                  ETB {currentUser.stats?.earningsETB ? currentUser.stats.earningsETB.toLocaleString() : "177,500"}
+                  ETB {(currentUser.stats?.earningsETB ?? 0).toLocaleString()}
                 </span>
               </div>
             </div>

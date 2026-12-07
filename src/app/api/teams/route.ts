@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { unlockAchievementForGamer } from "@/lib/achievements";
-import { canCompeteAsGamer, canManageTournaments, getRequestRole } from "@/lib/authRole";
+import { canCompeteAsGamer, canManageTournaments } from "@/lib/authRole";
+import { getServerCallerId, getServerRole } from "@/lib/sessionAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function GET() {
 // POST /api/teams - Create a new team in SQLite
 export async function POST(req: Request) {
   try {
-    const callerRole = getRequestRole(req);
+    const callerRole = getServerRole(req);
     if (callerRole === "guest") {
       return NextResponse.json(
         { success: false, error: "Unauthorized: Sign in to create a team" },
@@ -132,7 +133,7 @@ interface TeamMemberItem {
 // PATCH /api/teams - Handle Squad Finder join requests, captain approvals, or recruiting toggles
 export async function PATCH(req: Request) {
   try {
-    const callerRole = getRequestRole(req);
+    const callerRole = getServerRole(req);
     if (callerRole === "guest") {
       return NextResponse.json(
         { success: false, error: "Unauthorized: Sign in to modify team rosters" },
@@ -182,7 +183,7 @@ export async function PATCH(req: Request) {
     }
 
     if (action === "respond_request") {
-      const callerId = req.headers.get("x-ethora-id") || "";
+      const callerId = getServerCallerId(req);
       const isCaptainOrManager = callerId === team.captainId || canManageTournaments(callerRole);
       if (!isCaptainOrManager) {
         return NextResponse.json(
@@ -229,7 +230,7 @@ export async function PATCH(req: Request) {
     }
 
     if (action === "toggle_recruiting") {
-      const callerId = req.headers.get("x-ethora-id") || "";
+      const callerId = getServerCallerId(req);
       const isCaptainOrManager = callerId === team.captainId || canManageTournaments(callerRole);
       if (!isCaptainOrManager) {
         return NextResponse.json(

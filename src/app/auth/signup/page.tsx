@@ -19,14 +19,14 @@ import {
   Globe,
   Sparkles,
 } from "lucide-react";
-import { useEthora, DEMO_ACCOUNTS, DemoAccount, RoleType } from "@/context/EthoraContext";
+import { useEthora, DEMO_ACCOUNTS, DemoAccount } from "@/context/EthoraContext";
 import { InteractiveAuthMascot } from "@/components/auth/InteractiveAuthMascot";
 import { OAuthModal } from "@/components/auth/OAuthModal";
-import { PRESET_AVATARS } from "@/lib/imageUpload";
+import { RoleRegistrationForm } from "@/components/auth/RoleRegistrationForm";
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { login, signUpUser } = useEthora();
+  const { signInAccount } = useEthora();
 
   // Social OAuth Simulation state
   const [oauthProvider, setOauthProvider] = useState<"discord" | "google" | "twitch" | null>(null);
@@ -34,22 +34,15 @@ export default function SignUpPage() {
   // Mode: defaults to "register" on the signup page
   const [activeTab, setActiveTab] = useState<"login" | "register">("register");
 
-  // Registration inputs
-  const [regName, setRegName] = useState("");
-  const [regTag, setRegTag] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regRole, setRegRole] = useState<RoleType>("gamer");
-  const [regAvatar, setRegAvatar] = useState<string>(PRESET_AVATARS[0].path);
-  const [regPassword, setRegPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
   // Login inputs (if user switches to Login tab)
   const [email, setEmail] = useState("yared.viper@ethora.et");
   const [password, setPassword] = useState("password123");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // UI state
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [selectedDemoId, setSelectedDemoId] = useState<string>("demo-viper");
 
   // Quick-fill helper for simulation mode
@@ -57,51 +50,29 @@ export default function SignUpPage() {
     setSelectedDemoId(account.id);
     setEmail(account.email);
     setPassword(account.password);
+    setAuthError(null);
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthError(null);
     setLoading(true);
 
-    setTimeout(() => {
-      const session = signUpUser({
-        name: regName || "New Competitor",
-        tag: regTag || "ProGamer",
-        email: regEmail || "gamer@ethora.et",
-        role: regRole,
-        password: regPassword || "password123",
-        avatar: regAvatar,
-      });
-      setLoading(false);
+    const result = await signInAccount(email, password);
+    setLoading(false);
 
-      if (session.role === "organizer" || session.role === "organization") {
-        router.push("/organizer");
-      } else if (session.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
-    }, 350);
-  };
+    if (!result.success || !result.session) {
+      setAuthError(result.error || "Invalid email or password.");
+      return;
+    }
 
-  const handleSignIn = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    setTimeout(() => {
-      const result = login(email, password);
-      setLoading(false);
-
-      if (result.success) {
-        if (result.session.role === "organizer" || result.session.role === "organization") {
-          router.push("/organizer");
-        } else if (result.session.role === "admin") {
-          router.push("/admin");
-        } else {
-          router.push("/dashboard");
-        }
-      }
-    }, 350);
+    if (result.session.role === "organizer" || result.session.role === "organization") {
+      router.push("/organizer");
+    } else if (result.session.role === "admin") {
+      router.push("/admin");
+    } else {
+      router.push("/dashboard");
+    }
   };
 
   return (
@@ -301,7 +272,7 @@ export default function SignUpPage() {
           {/* RIGHT AREA: THE GLOWING VIOLET SIGN UP CARD          */}
           {/* ==================================================== */}
           <div className="auth-entry-card auth-card-col lg:col-span-6 flex flex-col items-center lg:items-end w-full">
-            <div className="w-full max-w-[460px] rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#14111F] px-4 py-5 sm:px-8 sm:py-7 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl relative overflow-hidden font-sans">
+            <div className="w-full max-w-[490px] max-h-[86vh] overflow-y-auto no-scrollbar rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#14111F] px-4 py-5 sm:px-7 sm:py-6 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl relative font-sans">
               
               {/* Soft purple ambient back-glow inside card */}
               <div className="absolute top-0 right-0 w-44 h-44 bg-[#A855F7]/15 rounded-full blur-[70px] pointer-events-none" />
@@ -350,160 +321,18 @@ export default function SignUpPage() {
               {/* ================================================= */}
               {/* REGISTER TAB FORM (DEFAULT ON SIGNUP)             */}
               {/* ================================================= */}
-              {activeTab === "register" && (
-                <form onSubmit={handleRegister} className="space-y-3.5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={regName}
-                        onChange={(e) => setRegName(e.target.value)}
-                        placeholder="Dawit Alemu"
-                        className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                        Gamer Tag
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={regTag}
-                        onChange={(e) => setRegTag(e.target.value)}
-                        placeholder="ShadowStrike"
-                        className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="player@ethora.et"
-                      className="w-full px-3 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Role in Esports
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRegRole("gamer")}
-                        className={`py-2 px-3 rounded-xl text-[13px] font-[600] border transition ${
-                          regRole === "gamer"
-                            ? "bg-[#A855F7] border-[#A855F7] text-[#F4F1FF] shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                            : "bg-[#0A0A12] border-[rgba(168,85,247,0.25)] text-[#7D7896] hover:text-[#B8B3CC]"
-                        }`}
-                      >
-                        Gamer
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRegRole("organizer")}
-                        className={`py-2 px-3 rounded-xl text-[13px] font-[600] border transition ${
-                          regRole === "organizer"
-                            ? "bg-[#A855F7] border-[#A855F7] text-[#F4F1FF] shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                            : "bg-[#0A0A12] border-[rgba(168,85,247,0.25)] text-[#7D7896] hover:text-[#B8B3CC]"
-                        }`}
-                      >
-                        Organizer
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1.5">
-                      Choose Your Esports Avatar
-                    </label>
-                    <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
-                      {PRESET_AVATARS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => setRegAvatar(preset.path)}
-                          title={preset.name}
-                          className={`p-0.5 rounded-xl border transition overflow-hidden ${
-                            regAvatar === preset.path
-                              ? "border-[#A855F7] bg-[#A855F7]/20 shadow-[0_0_10px_rgba(168,85,247,0.5)] scale-105"
-                              : "border-[rgba(168,85,247,0.2)] bg-[#0A0A12] hover:border-[#A855F7]/60"
-                          }`}
-                        >
-                          <img
-                            src={preset.path}
-                            alt={preset.name}
-                            className="w-full aspect-square rounded-lg object-cover"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        required
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder="Create password"
-                        className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-[16px] font-[400] text-[#F4F1FF] placeholder-[#7D7896] focus:outline-none focus:border-[#A855F7]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#7D7896] hover:text-[#F4F1FF] transition"
-                        aria-label="Toggle password visibility"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-[#F4F1FF] font-[700] text-[15px] uppercase tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.45)] transition cursor-pointer"
-                    >
-                      {loading ? (
-                        <div className="flex items-center justify-center gap-2">
-                          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          <span>Creating Account...</span>
-                        </div>
-                      ) : (
-                        "CREATE ACCOUNT →"
-                      )}
-                    </button>
-                  </div>
-                </form>
-              )}
+              {activeTab === "register" && <RoleRegistrationForm />}
 
               {/* ================================================= */}
               {/* LOGIN TAB FORM (WHEN USER SWITCHES TO LOGIN)     */}
               {/* ================================================= */}
               {activeTab === "login" && (
                 <form onSubmit={handleSignIn} className="space-y-3">
+                  {authError && (
+                    <div className="p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs">
+                      {authError}
+                    </div>
+                  )}
                   {/* Compact Demo account quick-fill bar */}
                   <div className="px-2 py-1.5 rounded-lg bg-purple-950/30 border border-purple-900/40 flex items-center justify-between gap-1.5">
                     <span className="text-[10px] font-mono text-purple-300/90 font-bold flex items-center gap-1 shrink-0">

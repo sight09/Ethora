@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { canManageTournaments, getRequestRole } from "@/lib/authRole";
+import { canManageTournaments } from "@/lib/authRole";
+import { ensureDbSeeded } from "@/lib/bootstrapDb";
+import { getServerRole, getSignedSessionFromRequest } from "@/lib/sessionAuth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/tournaments - Fetch all tournaments from SQLite
+// GET /api/tournaments - Fetch all tournaments from database
 export async function GET() {
   try {
+    await ensureDbSeeded();
     const tournaments = await prisma.tournament.findMany({
       include: {
         registrations: true,
@@ -23,6 +26,7 @@ export async function GET() {
       schedule: JSON.parse(t.schedule || "[]"),
       brackets: JSON.parse(t.brackets || "[]"),
       organizer: {
+        id: t.organizerId || "org-addis-esports",
         tag: t.organizerTag,
         name: t.organizerName,
         logo: t.organizerLogo,
@@ -47,10 +51,12 @@ export async function GET() {
   }
 }
 
-// POST /api/tournaments - Create a new tournament in SQLite
+// POST /api/tournaments - Create a new tournament (Verified Organizer/Organization or Admin)
 export async function POST(req: Request) {
   try {
-    const callerRole = getRequestRole(req);
+    await ensureDbSeeded();
+    const callerRole = getServerRole(req);
+    const signed = getSignedSessionFromRequest(req);
     if (!canManageTournaments(callerRole)) {
       return NextResponse.json(
         { success: false, error: "Forbidden: Organizer, Organization, or Admin role required to create tournaments" },
@@ -59,8 +65,35 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+    const requestedOrgId = signed?.organizationId || req.headers.get("x-ethora-id") || body.organizer?.id || "";
+    const requestedOrgTag = signed?.tag || req.headers.get("x-ethora-tag") || body.organizer?.tag || "";
+
+    let orgRecord = null;
+    if (requestedOrgId || requestedOrgTag) {
+      orgRecord = await prisma.organization.findFirst({
+        where: {
+          OR: [
+            ...(requestedOrgId ? [{ id: requestedOrgId }] : []),
+            ...(requestedOrgTag ? [{ tag: requestedOrgTag }] : []),
+          ],
+        },
+      });
+    }
+
+    if (callerRole !== "admin" && (!orgRecord || !orgRecord.verified)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Verification Required: Your organization is pending Admin approval. Submit verification proof and wait for an ETHORA Admin to approve before hosting tournaments.",
+        },
+        { status: 403 }
+      );
+    }
+
     const id = body.id || `tournament-${Date.now()}`;
     const slug = body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const finalOrgId = orgRecord?.id || body.organizer?.id || "org-addis-esports";
 
     const created = await prisma.tournament.create({
       data: {
@@ -71,10 +104,11 @@ export async function POST(req: Request) {
         gameId: body.gameId,
         gameName: body.gameName,
         bannerUrl: body.bannerUrl || "/images/ethora-stadium-banner.jpg",
-        organizerTag: body.organizer?.tag || "LCE",
-        organizerName: body.organizer?.name || "Lion City Esports",
-        organizerLogo: body.organizer?.logo || "/images/avatars/avatar-lion.svg",
-        organizerVerified: body.organizer?.verified ?? true,
+        organizerId: finalOrgId,
+        organizerTag: orgRecord?.tag || body.organizer?.tag || "LCE",
+        organizerName: orgRecord?.name || body.organizer?.name || "Lion City Esports",
+        organizerLogo: orgRecord?.logo || body.organizer?.logo || "/images/avatars/avatar-lion.jpg",
+        organizerVerified: orgRecord ? orgRecord.verified : body.organizer?.verified ?? true,
         prizePoolETB: Number(body.prizePoolETB || 0),
         prizePoolUSD: Number(body.prizePoolUSD || 0),
         format: body.format || "Double Elimination",
@@ -97,6 +131,13 @@ export async function POST(req: Request) {
         brackets: JSON.stringify(body.brackets || []),
       },
     });
+
+    if (orgRecord) {
+      await prisma.organization.update({
+        where: { id: orgRecord.id },
+        data: { hostedTournaments: { increment: 1 } },
+      });
+    }
 
     return NextResponse.json({ success: true, tournament: created });
   } catch (error) {

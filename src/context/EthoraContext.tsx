@@ -40,6 +40,39 @@ export interface UserSession {
   avatar: string;
   email: string;
   organizationId?: string;
+  verified?: boolean;
+}
+
+export interface SignUpPayload {
+  role: RoleType;
+  name: string;
+  tag: string;
+  email: string;
+  password: string;
+  avatar?: string;
+  // Gamer location & game onboarding
+  regionId?: string;
+  regionName?: string;
+  zoneId?: string;
+  zoneName?: string;
+  woredaId?: string;
+  woredaName?: string;
+  communityName?: string;
+  universityId?: string;
+  universityName?: string;
+  primaryGameId?: string;
+  primaryGameName?: string;
+  inGameName?: string;
+  platform?: "PC" | "Mobile" | "Console";
+  lookingForSquad?: boolean;
+  preferredRoles?: string[];
+  // Organizer / Organization onboarding
+  orgName?: string;
+  orgTag?: string;
+  venueAddress?: string;
+  contactPhone?: string;
+  bio?: string;
+  verificationProof?: string;
 }
 
 interface NotificationItem {
@@ -57,6 +90,10 @@ interface EthoraContextType {
   isInitialized: boolean;
   setRole: (role: RoleType) => void;
   login: (email: string, password?: string) => { success: boolean; session: UserSession };
+  signInAccount: (email: string, password: string) => Promise<{ success: boolean; session?: UserSession; error?: string }>;
+  registerAccount: (data: SignUpPayload) => Promise<{ success: boolean; session?: UserSession; error?: string }>;
+  refreshOrganizations: () => Promise<void>;
+  refreshGamers: () => void;
   logout: () => void;
   signUpUser: (data: { name: string; tag: string; email: string; role: RoleType; password?: string; avatar?: string }) => UserSession;
   socialLogin: (
@@ -147,6 +184,7 @@ export const PRESET_SESSIONS: Record<RoleType, UserSession> = {
     tag: "ViperX",
     avatar: "/images/avatars/avatar-viper.jpg",
     email: "yared.viper@ethora.et",
+    verified: true,
   },
   organizer: {
     role: "organizer",
@@ -155,6 +193,7 @@ export const PRESET_SESSIONS: Record<RoleType, UserSession> = {
     tag: "LionCityOps",
     avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=300&auto=format&fit=crop",
     email: "organizer@lioncity.et",
+    verified: true,
   },
   organization: {
     role: "organization",
@@ -163,6 +202,7 @@ export const PRESET_SESSIONS: Record<RoleType, UserSession> = {
     tag: "RiftAdmin",
     avatar: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?q=80&w=300&auto=format&fit=crop",
     email: "management@greatriftesports.com",
+    verified: true,
   },
   admin: {
     role: "admin",
@@ -170,6 +210,7 @@ export const PRESET_SESSIONS: Record<RoleType, UserSession> = {
     tag: "ETHORA_ROOT",
     avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=300&auto=format&fit=crop",
     email: "security@ethora.et",
+    verified: true,
   },
   guest: {
     role: "guest",
@@ -250,7 +291,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [tournaments, setTournaments] = useState<Tournament[]>(INITIAL_TOURNAMENTS);
   const [gamers, setGamers] = useState<GamerProfile[]>(INITIAL_GAMERS);
   const [teams, setTeams] = useState<Team[]>(INITIAL_TEAMS);
-  const [organizations] = useState<Organization[]>(INITIAL_ORGANIZATIONS);
+  const [organizations, setOrganizations] = useState<Organization[]>(INITIAL_ORGANIZATIONS);
   const [disputes, setDisputes] = useState<DisputeReport[]>([]);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([
@@ -349,12 +390,12 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             matchHistory: Array.isArray(g.matchHistory) ? g.matchHistory : [],
             achievements: Array.isArray(g.achievements) ? g.achievements : [],
             stats: {
-              tournamentsPlayed: g.stats?.tournamentsPlayed || 10,
-              tournamentsWon: g.stats?.tournamentsWon || 3,
-              matchesPlayed: g.stats?.matchesPlayed || 0,
-              matchesWon: g.stats?.matchesWon || 0,
-              winRate: g.stats?.winRate || 0,
-              earningsETB: g.stats?.earningsETB || 0,
+              tournamentsPlayed: g.stats?.tournamentsPlayed ?? 0,
+              tournamentsWon: g.stats?.tournamentsWon ?? 0,
+              matchesPlayed: g.stats?.matchesPlayed ?? 0,
+              matchesWon: g.stats?.matchesWon ?? 0,
+              winRate: g.stats?.winRate ?? 0,
+              earningsETB: g.stats?.earningsETB ?? 0,
             },
             rankTier: g.rankTier || "Diamond",
             ratingPoints: g.ratingPoints || 1200,
@@ -383,12 +424,36 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       })
       .catch(() => {});
 
-    // Hydrate Fair Play & Match Disputes from SQLite
+    // Hydrate Fair Play & Match Disputes
     fetch("/api/disputes")
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.disputes)) {
           setDisputes(data.disputes);
+        }
+      })
+      .catch(() => {});
+
+    // Hydrate Organizations from DB
+    fetch("/api/organizations")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.organizations) && data.organizations.length > 0) {
+          setOrganizations(data.organizations);
+        }
+      })
+      .catch(() => {});
+
+    // Hydrate signed server session cookie (refreshes verification status live)
+    fetch("/api/auth/session")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.authenticated && data.session) {
+          setCurrentSession(data.session);
+          try {
+            localStorage.setItem("ethora_active_role", data.session.role);
+            localStorage.setItem("ethora_user_session", JSON.stringify(data.session));
+          } catch { }
         }
       })
       .catch(() => {});
@@ -496,8 +561,85 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { success: true, session: fallback };
   };
 
+  const refreshOrganizations = async () => {
+    try {
+      const res = await fetch("/api/organizations");
+      const data = await res.json();
+      if (data.success && Array.isArray(data.organizations)) {
+        setOrganizations(data.organizations);
+      }
+    } catch { }
+  };
+
+  const registerAccount = async (
+    payload: SignUpPayload
+  ): Promise<{ success: boolean; session?: UserSession; error?: string }> => {
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.session) {
+        return { success: false, error: data.error || "Could not create account." };
+      }
+
+      const nextSession = data.session as UserSession;
+      setCurrentSession(nextSession);
+      try {
+        localStorage.setItem("ethora_active_role", nextSession.role);
+        localStorage.setItem("ethora_user_session", JSON.stringify(nextSession));
+      } catch { }
+
+      if (data.gamer) {
+        saveGamersState([data.gamer, ...gamers.filter((g) => g.id !== data.gamer.id)]);
+      }
+      if (data.organization) {
+        setOrganizations((prev) => [
+          data.organization,
+          ...prev.filter((o) => o.id !== data.organization.id),
+        ]);
+      }
+
+      return { success: true, session: nextSession };
+    } catch {
+      return { success: false, error: "Network error while creating account." };
+    }
+  };
+
+  const signInAccount = async (
+    emailInput: string,
+    passwordInput: string
+  ): Promise<{ success: boolean; session?: UserSession; error?: string }> => {
+    try {
+      const res = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: emailInput, password: passwordInput }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.session) {
+        const nextSession = data.session as UserSession;
+        setCurrentSession(nextSession);
+        try {
+          localStorage.setItem("ethora_active_role", nextSession.role);
+          localStorage.setItem("ethora_user_session", JSON.stringify(nextSession));
+        } catch { }
+        refreshGamersFromApi();
+        refreshOrganizations();
+        return { success: true, session: nextSession };
+      }
+      return { success: false, error: data.error || "Invalid credentials." };
+    } catch {
+      const localRes = login(emailInput, passwordInput);
+      return { success: localRes.success, session: localRes.session };
+    }
+  };
+
   const logout = () => {
     setCurrentSession(PRESET_SESSIONS.guest);
+    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     try {
       localStorage.removeItem("ethora_active_role");
       localStorage.removeItem("ethora_user_session");
@@ -1586,6 +1728,10 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isInitialized,
         setRole,
         login,
+        signInAccount,
+        registerAccount,
+        refreshOrganizations,
+        refreshGamers: refreshGamersFromApi,
         logout,
         signUpUser,
         socialLogin,

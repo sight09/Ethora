@@ -17,10 +17,23 @@ import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { formatETB } from "@/lib/utils";
 import { compressAndEncodeImage, PRESET_BANNERS } from "@/lib/imageUpload";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { VerificationRequestCard } from "@/components/profile/VerificationRequestCard";
+import { getAuthHeaders } from "@/lib/authRole";
 
 export default function CreateTournamentWizardPage() {
   const router = useRouter();
-  const { createTournament, currentSession } = useEthora();
+  const { organizations, currentSession } = useEthora();
+
+  const myOrg = organizations.find(
+    (o) =>
+      o.id === currentSession.organizationId ||
+      o.tag?.toLowerCase() === currentSession.tag?.toLowerCase()
+  );
+  const isOrgVerified =
+    currentSession.role === "admin" || Boolean(myOrg ? myOrg.verified : currentSession.verified);
+
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isCompressingBanner, setIsCompressingBanner] = useState(false);
@@ -104,25 +117,29 @@ export default function CreateTournamentWizardPage() {
     }
   };
 
-  const handlePublish = () => {
-    const newTournId = createTournament({
-      slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  const handlePublish = async () => {
+    setPublishError(null);
+    setIsPublishing(true);
+
+    const payload = {
+      id: `tourn-${Date.now()}`,
+      slug: `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString().slice(-4)}`,
       title,
       gameId: selectedGame.id,
       gameName: selectedGame.name,
       bannerUrl,
       organizer: {
-        id: currentSession.organizationId || "org-addis-esports",
-        name: currentSession.name || "Lion City Esports",
-        tag: "LCE",
-        logo: "https://images.unsplash.com/photo-1563089145-599997674d42?q=80&w=150&auto=format&fit=crop",
-        verified: true,
+        id: myOrg?.id || currentSession.organizationId || "org-addis-esports",
+        name: myOrg?.name || currentSession.name || "Lion City Esports",
+        tag: myOrg?.tag || currentSession.tag || "LCE",
+        logo: myOrg?.logo || currentSession.avatar || "/images/avatars/avatar-lion.jpg",
+        verified: isOrgVerified,
       },
       description,
       prizePoolETB: Number(prizePoolETB),
       prizePoolUSD: Math.round(Number(prizePoolETB) / 120),
       format,
-      status: "registration_open",
+      status: "registration_open" as const,
       leagueCategory,
       universityId: leagueCategory === "university" ? universityId || undefined : undefined,
       streamUrl: streamUrl.trim() || undefined,
@@ -153,21 +170,39 @@ export default function CreateTournamentWizardPage() {
             id: "tbd-1",
             name: "Roster Seed #1",
             tag: "S1",
-            avatar: "https://images.unsplash.com/photo-1566492031773-4f4e44671857?q=80&w=150&auto=format&fit=crop",
+            avatar: "/images/avatars/avatar-viper.jpg",
           },
           participant2: {
             id: "tbd-2",
             name: "Roster Seed #8",
             tag: "S8",
-            avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=150&auto=format&fit=crop",
+            avatar: "/images/avatars/avatar-lion.jpg",
           },
-          status: "scheduled",
+          status: "scheduled" as const,
           scheduledTime: startsAt,
         },
       ],
-    });
+    };
 
-    router.push(`/tournaments/${newTournId}`);
+    try {
+      const res = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      setIsPublishing(false);
+
+      if (!res.ok || !data.success) {
+        setPublishError(data.error || "Could not publish tournament.");
+        return;
+      }
+
+      router.push(`/tournaments/${data.tournament?.id || payload.id}`);
+    } catch {
+      setIsPublishing(false);
+      setPublishError("Network error while publishing tournament.");
+    }
   };
 
   return (
@@ -176,6 +211,31 @@ export default function CreateTournamentWizardPage() {
       areaName="Create Tournament Wizard"
       requiredLabel="Organizer or Organization"
     >
+      {!isOrgVerified ? (
+        <div className="flex-1 max-w-3xl mx-auto w-full px-4 py-12 space-y-6">
+          <div className="rounded-2xl border border-amber-500/40 bg-[#14111F] p-6 sm:p-8 space-y-3 text-center">
+            <h1 className="text-xl sm:text-2xl font-black text-white font-mono">
+              ORGANIZATION VERIFICATION REQUIRED
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+              Your organizer account ({myOrg?.name || currentSession.name}) must be verified by an ETHORA Administrator before creating public tournaments.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/organizer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#232A42] bg-[#0A0A12] text-xs font-bold text-slate-200 hover:text-white"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Organizer Hub</span>
+              </Link>
+            </div>
+          </div>
+
+          <VerificationRequestCard
+            accountType={currentSession.role === "organization" ? "organization" : "organizer"}
+          />
+        </div>
+      ) : (
       <div className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* 1. WIZARD HEADER */}
       <div className="flex items-center justify-between">
@@ -746,15 +806,22 @@ export default function CreateTournamentWizardPage() {
             <button
               type="button"
               onClick={handlePublish}
-              className="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black uppercase tracking-wider shadow-lg transition flex items-center gap-2"
+              disabled={isPublishing}
+              className="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black uppercase tracking-wider shadow-lg transition flex items-center gap-2 disabled:opacity-60"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Publish & Launch Tournament</span>
+              <span>{isPublishing ? "Publishing..." : "Publish & Launch Tournament"}</span>
             </button>
           )}
         </div>
+        {publishError && (
+          <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-200 text-xs">
+            {publishError}
+          </div>
+        )}
       </div>
     </div>
+      )}
     </RoleGuard>
   );
 }

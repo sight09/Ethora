@@ -70,6 +70,8 @@ export function VerificationRequestCard({
           gamerTag: subjectTag,
           realName: subjectName,
           gameTitle: gameOrCategory,
+          accountType,
+          organizationId: currentSession.organizationId,
           submittedProof: proofText.trim(),
         }),
       });

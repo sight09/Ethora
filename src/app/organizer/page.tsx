@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Sparkles,
+  ShieldAlert,
+  Clock,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
@@ -17,21 +19,41 @@ import { VerificationRequestCard } from "@/components/profile/VerificationReques
 export default function OrganizerDashboardPage() {
   const {
     tournaments,
+    organizations,
     updateRegistrationStatus,
     generateTournamentBracket,
     currentSession,
   } = useEthora();
 
+  const isAdminViewer = currentSession.role === "admin";
+  const myOrg = organizations.find(
+    (o) =>
+      o.id === currentSession.organizationId ||
+      o.tag?.toLowerCase() === currentSession.tag?.toLowerCase()
+  );
+  const isOrgVerified =
+    isAdminViewer || Boolean(myOrg ? myOrg.verified : currentSession.verified);
+
+  const myTournaments = isAdminViewer
+    ? tournaments
+    : tournaments.filter(
+        (t) =>
+          (currentSession.organizationId &&
+            t.organizer?.id === currentSession.organizationId) ||
+          (myOrg && t.organizer?.tag?.toLowerCase() === myOrg.tag.toLowerCase()) ||
+          t.organizer?.tag?.toLowerCase() === currentSession.tag?.toLowerCase()
+      );
+
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(
-    tournaments[0]?.id || ""
+    myTournaments[0]?.id || ""
   );
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [bracketBanner, setBracketBanner] = useState<string | null>(null);
 
   const currentTournament =
-    tournaments.find((t) => t.id === selectedTournamentId) || tournaments[0];
+    myTournaments.find((t) => t.id === selectedTournamentId) || myTournaments[0];
 
-  const totalRegisteredAthletes = tournaments.reduce(
+  const totalRegisteredAthletes = myTournaments.reduce(
     (acc, t) => acc + (t.registrations?.length || 0),
     0
   );
@@ -81,15 +103,48 @@ export default function OrganizerDashboardPage() {
             </p>
           </div>
 
-          <Link
-            href="/organizer/create"
-            className="px-6 py-3.5 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-[#F4F1FF] font-bold text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.45)] transition flex items-center gap-2 shrink-0 font-sans"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Create New Tournament</span>
-          </Link>
+          {isOrgVerified ? (
+            <Link
+              href="/organizer/create"
+              className="px-6 py-3.5 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-[#F4F1FF] font-bold text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.45)] transition flex items-center gap-2 shrink-0 font-sans"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Create New Tournament</span>
+            </Link>
+          ) : (
+            <a
+              href="#verify"
+              className="px-5 py-3.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-200 font-bold text-xs uppercase tracking-wider flex items-center gap-2 shrink-0 font-sans"
+            >
+              <Clock className="w-4 h-4 text-amber-400" />
+              <span>Pending Admin Approval</span>
+            </a>
+          )}
         </div>
       </div>
+
+      {!isOrgVerified && (
+        <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/40 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-amber-200">
+                Organization Verification Pending Admin Review
+              </h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Your organizer profile ({myOrg?.name || currentSession.name}) is awaiting ETHORA Administrator approval.
+                Once an Admin verifies your proof in <span className="font-mono text-amber-300">/admin</span>, you can create and host official competitions.
+              </p>
+            </div>
+          </div>
+          <a
+            href="#verify"
+            className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold whitespace-nowrap self-start sm:self-center"
+          >
+            Check Verification ↓
+          </a>
+        </div>
+      )}
 
       {/* 2. OPERATIONAL METRICS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -97,8 +152,8 @@ export default function OrganizerDashboardPage() {
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             Hosted Tournaments
           </span>
-          <p className="text-2xl font-black text-white font-mono">{tournaments.length}</p>
-          <span className="text-[10px] text-violet-400 font-semibold">Active & Historical</span>
+          <p className="text-2xl font-black text-white font-mono">{myTournaments.length}</p>
+          <span className="text-[10px] text-violet-400 font-semibold">Your Organization</span>
         </div>
 
         <div className="p-4 rounded-xl border border-[#232A42] bg-[#0E111A] space-y-1">
@@ -114,7 +169,7 @@ export default function OrganizerDashboardPage() {
             Total Applicants
           </span>
           <p className="text-2xl font-black text-cyan-400 font-mono">{totalRegisteredAthletes}</p>
-          <span className="text-[10px] text-slate-400">Across all circuits</span>
+          <span className="text-[10px] text-slate-400">Across your cups</span>
         </div>
 
         <div className="p-4 rounded-xl border border-[#232A42] bg-[#0E111A] space-y-1">
@@ -122,7 +177,7 @@ export default function OrganizerDashboardPage() {
             Total Prize Purses
           </span>
           <p className="text-2xl font-black text-emerald-400 font-mono">
-            {formatETB(tournaments.reduce((acc, t) => acc + t.prizePoolETB, 0))}
+            {formatETB(myTournaments.reduce((acc, t) => acc + t.prizePoolETB, 0))}
           </p>
           <span className="text-[10px] text-slate-400">Distributed & Active</span>
         </div>
@@ -133,26 +188,50 @@ export default function OrganizerDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-white uppercase font-mono">Select Tournament to Manage</h3>
-            <p className="text-xs text-slate-400">Switch between your active and past competitions</p>
+            <p className="text-xs text-slate-400">Switch between your organization&apos;s competitions</p>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto">
-            {tournaments.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setSelectedTournamentId(t.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold font-mono transition whitespace-nowrap ${
-                  selectedTournamentId === t.id
-                    ? "bg-violet-600 text-white shadow-glow-violet"
-                    : "bg-[#141826] text-slate-400 hover:text-white"
-                }`}
-              >
-                {t.title}
-              </button>
-            ))}
-          </div>
+          {myTournaments.length > 0 ? (
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {myTournaments.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setSelectedTournamentId(t.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold font-mono transition whitespace-nowrap ${
+                    currentTournament?.id === t.id
+                      ? "bg-violet-600 text-white shadow-glow-violet"
+                      : "bg-[#141826] text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {t.title}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-slate-400 italic">No tournaments created yet</span>
+          )}
         </div>
       </div>
+
+      {myTournaments.length === 0 && (
+        <div className="rounded-2xl border border-[#232A42] bg-[#0E111A] p-8 text-center space-y-3">
+          <h3 className="text-base font-bold text-white">Your Tournament Roster Is Empty</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            {isOrgVerified
+              ? "Your organization is verified! Launch your first competition to start accepting player registrations."
+              : "Once an ETHORA Administrator approves your verification request below, you can create and publish your first tournament."}
+          </p>
+          {isOrgVerified && (
+            <Link
+              href="/organizer/create"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-white text-xs font-bold uppercase tracking-wider"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Create First Tournament</span>
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* 4. REGISTRATION & APPLICANT MANAGEMENT TABLE */}
       {currentTournament && (
