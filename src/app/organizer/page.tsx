@@ -11,12 +11,15 @@ import {
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { formatETB } from "@/lib/utils";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { VerificationRequestCard } from "@/components/profile/VerificationRequestCard";
 
 export default function OrganizerDashboardPage() {
   const {
     tournaments,
     updateRegistrationStatus,
     generateTournamentBracket,
+    currentSession,
   } = useEthora();
 
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(
@@ -43,7 +46,12 @@ export default function OrganizerDashboardPage() {
   });
 
   return (
-    <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <RoleGuard
+      allowedRoles={["organizer", "organization", "admin"]}
+      areaName="Organizer Operations Hub"
+      requiredLabel="Organizer or Organization"
+    >
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* 1. HEADER (EPIC STADIUM ARENA OPERATIONS BANNER) */}
       <div className="relative rounded-2xl border border-[rgba(168,85,247,0.35)] bg-[#14111F] p-6 lg:p-8 overflow-hidden shadow-2xl">
         {/* Background Stadium Arena Banner */}
@@ -347,7 +355,16 @@ export default function OrganizerDashboardPage() {
           </div>
         </div>
       )}
+
+      {(currentSession.role === "organizer" || currentSession.role === "organization") && (
+        <div id="verify">
+          <VerificationRequestCard
+            accountType={currentSession.role === "organization" ? "organization" : "organizer"}
+          />
+        </div>
+      )}
     </div>
+    </RoleGuard>
   );
 }
 

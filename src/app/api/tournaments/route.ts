@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { canManageTournaments, getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,14 @@ export async function GET() {
 // POST /api/tournaments - Create a new tournament in SQLite
 export async function POST(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (!canManageTournaments(callerRole)) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Organizer, Organization, or Admin role required to create tournaments" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const id = body.id || `tournament-${Date.now()}`;
     const slug = body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");

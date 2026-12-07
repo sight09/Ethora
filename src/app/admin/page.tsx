@@ -8,6 +8,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { getAuthHeaders } from "@/lib/authRole";
 import { SUPPORTED_GAMES } from "@/data/games";
 
 interface VerificationItem {
@@ -21,7 +23,7 @@ interface VerificationItem {
 }
 
 export default function AdminConsolePage() {
-  const { gamers, tournaments, disputes, resolveDispute } = useEthora();
+  const { gamers, tournaments, disputes, resolveDispute, currentSession } = useEthora();
 
   const [activeTab, setActiveTab] = useState<"overview" | "verifications" | "disputes" | "audit">("overview");
 
@@ -66,7 +68,7 @@ export default function AdminConsolePage() {
     // Persist to SQLite
     fetch("/api/admin/verifications", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({ id, status: "approved" }),
     }).catch((err) => console.error("Failed to approve verification in DB:", err));
   };
@@ -79,13 +81,18 @@ export default function AdminConsolePage() {
     // Persist to SQLite
     fetch("/api/admin/verifications", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({ id, status: "rejected" }),
     }).catch((err) => console.error("Failed to reject verification in DB:", err));
   };
 
   return (
-    <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <RoleGuard
+      allowedRoles={["admin"]}
+      areaName="Platform Administrator Console"
+      requiredLabel="Administrator"
+    >
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* 1. ADMIN HEADER (EPIC STADIUM ARENA BANNER) */}
       <div className="relative rounded-2xl border border-rose-900/40 bg-[#14111F] p-6 lg:p-8 overflow-hidden shadow-2xl">
         {/* Background Stadium Arena Banner */}
@@ -396,6 +403,7 @@ export default function AdminConsolePage() {
         </div>
       )}
     </div>
+    </RoleGuard>
   );
 }
 

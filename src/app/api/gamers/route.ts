@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,14 @@ export async function GET() {
 // POST /api/gamers - Upsert a gamer profile in SQLite
 export async function POST(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (callerRole !== "gamer" && callerRole !== "admin") {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Only Gamers or Admins can update athlete profiles" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const id = body.id || `gamer-${Date.now()}`;
 

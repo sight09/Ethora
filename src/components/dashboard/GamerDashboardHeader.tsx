@@ -27,7 +27,7 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
   };
 
   return (
-    <div className="relative w-full rounded-[24px] border border-[rgba(168,85,247,0.35)] bg-[#14111F] p-6 lg:p-8 overflow-hidden shadow-[0_15px_40px_rgba(0,0,0,0.7)] font-sans">
+    <div className="relative w-full rounded-[24px] border border-[rgba(168,85,247,0.35)] bg-[#14111F] p-4 sm:p-6 lg:p-8 overflow-hidden shadow-[0_15px_40px_rgba(0,0,0,0.7)] font-sans">
       {/* Background Stadium Arena Banner + Assassin Character Artwork */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <img
@@ -130,65 +130,78 @@ export const GamerDashboardHeader: React.FC<GamerDashboardHeaderProps> = ({
         </div>
 
         {/* CENTER / RIGHT: STATS BOX & NATIONAL RANK SHIELD */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 xl:gap-6 self-start xl:self-center">
+        <div className="w-full xl:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 xl:gap-6">
           {/* Stats Glass Panel */}
-          <div className="px-5 py-4 rounded-2xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12]/80 backdrop-blur-md flex items-center divide-x divide-[rgba(168,85,247,0.2)] shadow-lg">
+          <div className="w-full sm:w-auto p-4 sm:px-5 sm:py-4 rounded-2xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12]/80 backdrop-blur-md grid grid-cols-2 sm:flex sm:items-center gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-[rgba(168,85,247,0.2)] shadow-lg">
             {/* 1. Total Matches */}
-            <div className="pr-5 space-y-0.5">
-              <span className="text-[13px] font-[500] text-[#7D7896] block">
+            <div className="pr-3 sm:pr-5 border-r border-[rgba(168,85,247,0.2)] sm:border-r-0 space-y-0.5 min-w-0">
+              <span className="text-[12px] sm:text-[13px] font-[500] text-[#7D7896] block">
                 Total Matches
               </span>
-              <span className="text-[26px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums block leading-none">
+              <span className="text-[24px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums block leading-none">
                 {currentUser.stats?.matchesPlayed ?? 198}
               </span>
             </div>
 
             {/* 2. Win Rate */}
-            <div className="px-5 space-y-0.5">
-              <span className="text-[13px] font-[500] text-[#7D7896] block">
+            <div className="pl-4 sm:px-5 space-y-0.5 min-w-0">
+              <span className="text-[12px] sm:text-[13px] font-[500] text-[#7D7896] block">
                 Win Rate
               </span>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[26px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums leading-none">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-[24px] sm:text-[30px] font-[700] text-[#F4F1FF] tabular-nums leading-none">
                   {currentUser.stats?.winRate ?? 71.7}%
                 </span>
-                <span className="text-[12px] font-[600] text-[#22C55E] tabular-nums inline-flex items-center">
+                <span className="text-[11px] sm:text-[12px] font-[600] text-[#22C55E] tabular-nums inline-flex items-center">
                   ↑ +2%
                 </span>
               </div>
             </div>
 
             {/* 3. Total Earnings */}
-            <div className="pl-5 space-y-0.5">
-              <span className="text-[13px] font-[500] text-[#7D7896] block">
+            <div className="col-span-2 pt-3 border-t border-[rgba(168,85,247,0.2)] sm:col-span-1 sm:pt-0 sm:border-t-0 sm:pl-5 space-y-1 sm:space-y-0.5 min-w-0">
+              <span className="text-[12px] sm:text-[13px] font-[500] text-[#7D7896] block">
                 Total Earnings
               </span>
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-[#F5B82E] text-[#0A0A12] flex items-center justify-center font-[800] text-[11px] shadow">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="w-5 h-5 rounded-full bg-[#F5B82E] text-[#0A0A12] flex items-center justify-center font-[800] text-[10px] shadow shrink-0">
                   ETB
                 </div>
-                <span className="text-[22px] sm:text-[26px] font-[700] text-[#F5B82E] tabular-nums leading-none">
+                <span className="text-[20px] sm:text-[26px] font-[700] text-[#F5B82E] tabular-nums leading-none">
                   ETB {currentUser.stats?.earningsETB ? currentUser.stats.earningsETB.toLocaleString() : "177,500"}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* National Rank Shield Badge (Image 3) */}
-          <div className="relative shrink-0 flex items-center justify-center">
-            <div className="relative w-[130px] sm:w-[145px] p-4 rounded-2xl border-2 border-[#A855F7]/60 bg-gradient-to-b from-[#1E1730] to-[#0A0A12] text-center shadow-[0_0_30px_rgba(168,85,247,0.35)] flex flex-col items-center justify-center group hover:scale-105 transition-transform">
-              {/* Crown top decoration */}
-              <div className="absolute -top-4 w-9 h-9 rounded-full bg-gradient-to-tr from-[#A855F7] to-[#C084FC] p-1.5 shadow-lg flex items-center justify-center border border-[#F4F1FF]/30">
+          {/* National Rank Shield Badge */}
+          <div className="relative w-full sm:w-auto shrink-0 flex items-center justify-center">
+            <div className="relative w-full sm:w-[145px] px-4 py-3.5 sm:p-4 rounded-2xl border-2 border-[#A855F7]/60 bg-gradient-to-b from-[#1E1730] to-[#0A0A12] shadow-[0_0_30px_rgba(168,85,247,0.35)] flex flex-row sm:flex-col items-center justify-between sm:justify-center group sm:hover:scale-105 transition-transform">
+              {/* Crown top decoration (desktop/tablet) */}
+              <div className="hidden sm:flex absolute -top-4 w-9 h-9 rounded-full bg-gradient-to-tr from-[#A855F7] to-[#C084FC] p-1.5 shadow-lg items-center justify-center border border-[#F4F1FF]/30">
                 <Crown className="w-5 h-5 text-[#F5B82E] fill-[#F5B82E]" />
               </div>
 
-              <span className="text-[12px] font-[600] uppercase tracking-[0.05em] text-[#B8B3CC] block mt-2">
-                National Rank
-              </span>
-              <span className="text-[40px] font-[800] text-[#F5B82E] tabular-nums leading-none my-1 drop-shadow-[0_2px_10px_rgba(245,184,46,0.5)]">
+              <div className="flex items-center gap-3 sm:flex-col sm:gap-0 text-left sm:text-center min-w-0">
+                <div className="sm:hidden w-9 h-9 rounded-full bg-gradient-to-tr from-[#A855F7] to-[#C084FC] p-1.5 shadow-md flex items-center justify-center border border-[#F4F1FF]/30 shrink-0">
+                  <Crown className="w-4 h-4 text-[#F5B82E] fill-[#F5B82E]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] sm:text-[12px] font-[600] uppercase tracking-[0.05em] text-[#B8B3CC] block sm:mt-2">
+                    National Rank
+                  </span>
+                  <div className="flex items-center gap-1.5 text-[12px] font-[500] text-[#F4F1FF] mt-0.5 sm:hidden">
+                    <span className="text-sm">🇪🇹</span>
+                    <span className="truncate">{currentUser.location?.regionName || currentUser.location?.communityName || "Addis Ababa"}</span>
+                  </div>
+                </div>
+              </div>
+
+              <span className="text-[32px] sm:text-[40px] font-[800] text-[#F5B82E] tabular-nums leading-none sm:my-1 drop-shadow-[0_2px_10px_rgba(245,184,46,0.5)] shrink-0">
                 #{currentUser.nationalRank || 4}
               </span>
-              <div className="flex items-center gap-1.5 text-[12px] font-[500] text-[#F4F1FF] mt-0.5">
+
+              <div className="hidden sm:flex items-center gap-1.5 text-[12px] font-[500] text-[#F4F1FF] mt-0.5">
                 <span className="text-sm">🇪🇹</span>
                 <span>{currentUser.location?.regionName || currentUser.location?.communityName || "Addis Ababa"}</span>
               </div>

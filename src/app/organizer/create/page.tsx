@@ -16,6 +16,7 @@ import { SUPPORTED_GAMES } from "@/data/games";
 import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { formatETB } from "@/lib/utils";
 import { compressAndEncodeImage, PRESET_BANNERS } from "@/lib/imageUpload";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export default function CreateTournamentWizardPage() {
   const router = useRouter();
@@ -170,7 +171,12 @@ export default function CreateTournamentWizardPage() {
   };
 
   return (
-    <div className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <RoleGuard
+      allowedRoles={["organizer", "organization", "admin"]}
+      areaName="Create Tournament Wizard"
+      requiredLabel="Organizer or Organization"
+    >
+      <div className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* 1. WIZARD HEADER */}
       <div className="flex items-center justify-between">
         <div>
@@ -749,6 +755,7 @@ export default function CreateTournamentWizardPage() {
         </div>
       </div>
     </div>
+    </RoleGuard>
   );
 }
 

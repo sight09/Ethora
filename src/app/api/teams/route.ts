@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { unlockAchievementForGamer } from "@/lib/achievements";
+import { canCompeteAsGamer, canManageTournaments, getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,14 @@ export async function GET() {
 // POST /api/teams - Create a new team in SQLite
 export async function POST(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (callerRole === "guest") {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Sign in to create a team" },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const id = body.id || `team-${Date.now()}`;
     const cleanTag = (body.tag || body.name.slice(0, 4)).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -123,6 +132,14 @@ interface TeamMemberItem {
 // PATCH /api/teams - Handle Squad Finder join requests, captain approvals, or recruiting toggles
 export async function PATCH(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (callerRole === "guest") {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Sign in to modify team rosters" },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const { teamId, action } = body;
 
@@ -139,6 +156,12 @@ export async function PATCH(req: Request) {
     const currentMembers: TeamMemberItem[] = JSON.parse(team.members || "[]");
 
     if (action === "request_join") {
+      if (!canCompeteAsGamer(callerRole)) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Only competing Gamers can apply to join a team" },
+          { status: 403 }
+        );
+      }
       const reqItem: TeamJoinReq = {
         id: body.requestId || `jr-${Date.now()}`,
         gamerId: body.gamerId,
@@ -159,6 +182,14 @@ export async function PATCH(req: Request) {
     }
 
     if (action === "respond_request") {
+      const callerId = req.headers.get("x-ethora-id") || "";
+      const isCaptainOrManager = callerId === team.captainId || canManageTournaments(callerRole);
+      if (!isCaptainOrManager) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Only the team captain or tournament manager can respond to applications" },
+          { status: 403 }
+        );
+      }
       const { requestId, status } = body;
       let approvedApplicant: TeamJoinReq | null = null;
       const nextRequests = currentRequests.map((r) => {
@@ -198,6 +229,14 @@ export async function PATCH(req: Request) {
     }
 
     if (action === "toggle_recruiting") {
+      const callerId = req.headers.get("x-ethora-id") || "";
+      const isCaptainOrManager = callerId === team.captainId || canManageTournaments(callerRole);
+      if (!isCaptainOrManager) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Only the team captain or tournament manager can change recruiting settings" },
+          { status: 403 }
+        );
+      }
       const updated = await prisma.team.update({
         where: { id: teamId },
         data: {

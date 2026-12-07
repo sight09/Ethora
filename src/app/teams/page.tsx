@@ -16,6 +16,7 @@ import { useEthora } from "@/context/EthoraContext";
 import { SUPPORTED_GAMES } from "@/data/games";
 import { ETHIOPIAN_UNIVERSITIES } from "@/data/geography";
 import { Team } from "@/data/mockData";
+import { canCompeteAsGamer, canManageTournaments } from "@/lib/authRole";
 
 export default function TeamsPage() {
   const {
@@ -104,13 +105,15 @@ export default function TeamsPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="px-6 py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase tracking-wider shadow-glow-violet transition flex items-center gap-2 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create New Team</span>
-          </button>
+          {currentSession.role !== "guest" ? (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="px-6 py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs uppercase tracking-wider shadow-glow-violet transition flex items-center gap-2 shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create New Team</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -154,9 +157,8 @@ export default function TeamsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filteredTeams.map((team) => {
           const isCaptainOrAdmin =
-            currentUser?.id === team.captain?.id ||
-            currentSession.role === "admin" ||
-            currentSession.role === "organizer";
+            Boolean(currentUser?.id && currentUser.id === team.captain?.id) ||
+            canManageTournaments(currentSession.role);
           const pendingRequests = (team.joinRequests || []).filter((r) => r.status === "pending");
           const alreadyMember = (team.members || []).some(
             (m) => m.id === currentUser?.id || m.tag === currentUser?.gamerTag
@@ -315,7 +317,7 @@ export default function TeamsPage() {
                   </button>
                 )}
 
-                {(team.recruitingOpen ?? true) && !alreadyMember && (
+                {(team.recruitingOpen ?? true) && !alreadyMember && canCompeteAsGamer(currentSession.role) && (
                   <button
                     type="button"
                     disabled={alreadyRequested}

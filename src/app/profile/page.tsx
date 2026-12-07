@@ -17,6 +17,7 @@ import { useEthora } from "@/context/EthoraContext";
 import { formatETB, getRankTier } from "@/lib/utils";
 import { RatingBreakdownCard } from "@/components/profile/RatingBreakdownCard";
 import { ShareCardModal } from "@/components/share/ShareCardModal";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export default function ProfilePage() {
   const { currentUser, gamers } = useEthora();
@@ -34,7 +35,12 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="flex-1 w-full pb-16">
+    <RoleGuard
+      allowedRoles={["gamer"]}
+      areaName="My Athlete Passport"
+      requiredLabel="Gamer"
+    >
+      <div className="flex-1 w-full pb-16">
       {/* 1. COVER BANNER (EPIC ETHORA STADIUM ARENA) */}
       <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-[#0A0A12] border-b border-[rgba(168,85,247,0.25)]">
         <img
@@ -125,17 +131,17 @@ export default function ProfilePage() {
           </div>
 
           {/* National Ranking Pill */}
-          <div className="flex items-center gap-4">
-            <div className="p-4 rounded-xl border border-[#F5B82E]/40 bg-[#F5B82E]/10 text-center min-w-[120px]">
-              <span className="font-sans text-[13px] font-[500] text-[#7D7896] block">National Ranking</span>
-              <span className="font-sans font-[700] text-[32px] text-[#F5B82E] tabular-nums leading-none my-1 block">#{profile.nationalRank}</span>
-              <span className="font-sans text-[12px] font-[500] text-[#F5B82E]/90 block uppercase">Apex Category</span>
+          <div className="grid grid-cols-2 sm:flex items-center gap-3 sm:gap-4 w-full md:w-auto">
+            <div className="p-3.5 sm:p-4 rounded-xl border border-[#F5B82E]/40 bg-[#F5B82E]/10 text-center sm:min-w-[120px]">
+              <span className="font-sans text-[12px] sm:text-[13px] font-[500] text-[#7D7896] block">National Ranking</span>
+              <span className="font-sans font-[700] text-[28px] sm:text-[32px] text-[#F5B82E] tabular-nums leading-none my-1 block">#{profile.nationalRank}</span>
+              <span className="font-sans text-[11px] sm:text-[12px] font-[500] text-[#F5B82E]/90 block uppercase">Apex Category</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-center min-w-[120px]">
-              <span className="font-sans text-[13px] font-[500] text-[#7D7896] block">Rating Points</span>
-              <span className="font-sans font-[700] text-[32px] text-[#A855F7] tabular-nums leading-none my-1 block">{profile.ratingPoints}</span>
-              <span className="font-sans text-[12px] font-[500] text-[#B8B3CC] block capitalize">{rank.tier}</span>
+            <div className="p-3.5 sm:p-4 rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#0A0A12] text-center sm:min-w-[120px]">
+              <span className="font-sans text-[12px] sm:text-[13px] font-[500] text-[#7D7896] block">Rating Points</span>
+              <span className="font-sans font-[700] text-[28px] sm:text-[32px] text-[#A855F7] tabular-nums leading-none my-1 block">{profile.ratingPoints}</span>
+              <span className="font-sans text-[11px] sm:text-[12px] font-[500] text-[#B8B3CC] block capitalize">{rank.tier}</span>
             </div>
           </div>
         </div>
@@ -352,6 +358,7 @@ export default function ProfilePage() {
         profile={profile}
       />
     </div>
+    </RoleGuard>
   );
 }
 

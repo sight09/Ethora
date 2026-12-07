@@ -29,6 +29,7 @@ import { BracketMatch } from "@/data/mockData";
 import { EthiopianCheckoutModal } from "@/components/tournament/EthiopianCheckoutModal";
 import { compressAndEncodeImage } from "@/lib/imageUpload";
 import { ShareCardModal } from "@/components/share/ShareCardModal";
+import { canCompeteAsGamer, canManageTournaments } from "@/lib/authRole";
 
 export default function TournamentDetailPage() {
   const params = useParams();
@@ -72,8 +73,8 @@ export default function TournamentDetailPage() {
     ? tournament.registrations.find((r) => r.gamerId === currentUser.id)
     : null;
 
-  const isOrganizer =
-    currentSession.role === "organizer" || currentSession.role === "admin";
+  const isOrganizer = canManageTournaments(currentSession.role);
+  const canCompete = canCompeteAsGamer(currentSession.role);
 
   const openMatchRoom = (m: BracketMatch) => {
     setActiveMatch(m);
@@ -352,14 +353,16 @@ export default function TournamentDetailPage() {
               <div className="px-5 py-3 rounded-xl border border-[#232A42] bg-[#141826] text-slate-400 text-xs font-bold uppercase text-center">
                 Tournament Concluded
               </div>
-            ) : (
+            ) : isOrganizer ? (
+              <div className="px-5 py-3 rounded-xl border border-amber-500/30 bg-amber-950/20 text-amber-300 text-xs font-bold uppercase text-center">
+                {currentSession.role === "admin" ? "Admin Oversight View" : "Organizer Management View"}
+              </div>
+            ) : canCompete ? (
               <button
                 onClick={() => {
                   if (currentUser) {
                     setInGameName(currentUser.connectedGames[0]?.inGameName || "");
                     setRegisterModalOpen(true);
-                  } else {
-                    alert("Please sign in or select a Gamer persona to register for tournaments.");
                   }
                 }}
                 className="px-6 py-4 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-black text-xs uppercase tracking-wider shadow-glow-violet transition flex items-center justify-center gap-2"
@@ -367,6 +370,14 @@ export default function TournamentDetailPage() {
                 <Swords className="w-4 h-4" />
                 <span>Register Roster / Enter</span>
               </button>
+            ) : (
+              <Link
+                href="/auth/signin"
+                className="px-6 py-4 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-black text-xs uppercase tracking-wider shadow-glow-violet transition flex items-center justify-center gap-2"
+              >
+                <Swords className="w-4 h-4" />
+                <span>Sign In as Gamer to Register</span>
+              </Link>
             )}
           </div>
         </div>
@@ -907,14 +918,16 @@ export default function TournamentDetailPage() {
                   <KeyRound className="w-3.5 h-3.5" />
                   Official Lobby & Match Instructions
                 </span>
-                <button
-                  type="button"
-                  onClick={handleReadyCheckIn}
-                  className="px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition flex items-center gap-1.5"
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  Check In / Ready Up
-                </button>
+                {canCompete && (
+                  <button
+                    type="button"
+                    onClick={handleReadyCheckIn}
+                    className="px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition flex items-center gap-1.5"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    Check In / Ready Up
+                  </button>
+                )}
               </div>
 
               {isOrganizer ? (
@@ -1008,25 +1021,27 @@ export default function TournamentDetailPage() {
               </div>
 
               {/* Screenshot Proof Upload & URL */}
-              <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                <label className="cursor-pointer px-3 py-2 rounded-lg border border-violet-500/40 bg-violet-950/30 hover:bg-violet-900/40 text-violet-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{uploadingProof ? "Uploading..." : "Upload Screenshot"}</span>
+              {(canCompete || isOrganizer) && (
+                <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                  <label className="cursor-pointer px-3 py-2 rounded-lg border border-violet-500/40 bg-violet-950/30 hover:bg-violet-900/40 text-violet-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingProof ? "Uploading..." : "Upload Screenshot"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProofFileChange}
+                      className="hidden"
+                    />
+                  </label>
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleProofFileChange}
-                    className="hidden"
+                    type="text"
+                    value={proofScreenshotInput.startsWith("data:") ? "Uploaded screenshot attached ✓" : proofScreenshotInput}
+                    onChange={(e) => setProofScreenshotInput(e.target.value)}
+                    placeholder="Or paste post-match scoreboard image URL..."
+                    className="flex-1 px-3 py-2 rounded-lg bg-[#141826] border border-[#232A42] text-xs text-white"
                   />
-                </label>
-                <input
-                  type="text"
-                  value={proofScreenshotInput.startsWith("data:") ? "Uploaded screenshot attached ✓" : proofScreenshotInput}
-                  onChange={(e) => setProofScreenshotInput(e.target.value)}
-                  placeholder="Or paste post-match scoreboard image URL..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#141826] border border-[#232A42] text-xs text-white"
-                />
-              </div>
+                </div>
+              )}
 
               {(proofScreenshotInput || activeMatch.proofScreenshot) && (
                 <div className="rounded-lg overflow-hidden border border-[#232A42] bg-[#141826] max-h-40 flex items-center justify-center">
@@ -1042,24 +1057,26 @@ export default function TournamentDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
+                  disabled={!canCompete && !isOrganizer}
                   onClick={() => handleConfirmMatchProof(1)}
                   className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
                     activeMatch.confirmedByP1
                       ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
                       : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
-                  }`}
+                  } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <span className="truncate">{activeMatch.participant1.name}</span>
                   <span>{activeMatch.confirmedByP1 ? "Confirmed ✓" : "Confirm Result"}</span>
                 </button>
                 <button
                   type="button"
+                  disabled={!canCompete && !isOrganizer}
                   onClick={() => handleConfirmMatchProof(2)}
                   className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
                     activeMatch.confirmedByP2
                       ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
                       : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
-                  }`}
+                  } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <span className="truncate">{activeMatch.participant2.name}</span>
                   <span>{activeMatch.confirmedByP2 ? "Confirmed ✓" : "Confirm Result"}</span>
@@ -1101,24 +1118,28 @@ export default function TournamentDetailPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setDisputeMode(true)}
-                    disabled={disputeSubmitted}
-                    className="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
-                  >
-                    <Flag className="w-3.5 h-3.5" />
-                    {disputeSubmitted ? "Dispute Filed" : "Report / Dispute Match"}
-                  </button>
-
-                  <div className="flex items-center gap-2 ml-auto">
+                  {currentSession.role !== "guest" && (
                     <button
                       type="button"
-                      onClick={handleClaimScore}
-                      className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold transition"
+                      onClick={() => setDisputeMode(true)}
+                      disabled={disputeSubmitted}
+                      className="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
                     >
-                      Claim Result
+                      <Flag className="w-3.5 h-3.5" />
+                      {disputeSubmitted ? "Dispute Filed" : "Report / Dispute Match"}
                     </button>
+                  )}
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    {canCompete && (
+                      <button
+                        type="button"
+                        onClick={handleClaimScore}
+                        className="px-3.5 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold transition"
+                      >
+                        Claim Result
+                      </button>
+                    )}
                     {isOrganizer && (
                       <div className="flex flex-wrap items-center gap-3">
                         <label className="flex items-center gap-1.5 text-[11px] text-emerald-300 cursor-pointer">

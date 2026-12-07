@@ -181,14 +181,53 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
     return map;
   }, [gamers, tournaments, selectedGameId]);
 
+  const overallSnapshot = useMemo(() => {
+    const filtered = gamers
+      .filter((g) => {
+        if (selectedGameId === "all") return true;
+        return (g.connectedGames || []).some((cg) => cg.gameId === selectedGameId);
+      })
+      .sort((a, b) => (b.ratingPoints || 0) - (a.ratingPoints || 0));
+
+    const hubCounts = new Map<string, number>();
+    for (const g of filtered) {
+      const hub = g.location?.communityName?.trim();
+      if (hub) hubCounts.set(hub, (hubCounts.get(hub) || 0) + 1);
+    }
+    let topHub = "Addis Ababa Gaming Hub";
+    let maxCount = 0;
+    hubCounts.forEach((count, hub) => {
+      if (count > maxCount) {
+        maxCount = count;
+        topHub = hub;
+      }
+    });
+
+    const events = tournaments.filter((t) => {
+      if (t.status === "completed") return false;
+      if (selectedGameId !== "all" && t.gameId !== selectedGameId) return false;
+      return true;
+    });
+
+    return {
+      playerCount: filtered.length,
+      topPlayer: filtered[0] || null,
+      topHub,
+      events,
+    };
+  }, [gamers, tournaments, selectedGameId]);
+
+  const isOverallMode = selectedRegionId === "all";
   const activeMeta =
     ACTIVE_MAP_REGIONS.find((r) => r.id === selectedRegionId) || ACTIVE_MAP_REGIONS[2];
-  const activeSnap = regionSnapshots[activeMeta.id] || {
-    playerCount: 0,
-    topPlayer: null,
-    topHub: activeMeta.capital,
-    events: [],
-  };
+  const activeSnap = isOverallMode
+    ? overallSnapshot
+    : regionSnapshots[activeMeta.id] || {
+        playerCount: 0,
+        topPlayer: null,
+        topHub: activeMeta.capital,
+        events: [],
+      };
 
   return (
     <section
@@ -207,7 +246,8 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
           </h2>
           <p className="text-xs sm:text-sm text-[#9E99B8]">
             Click a region such as Oromia, Addis Ababa, or Sidama to inspect active player counts,
-            top cyber hubs, ranked leaders, and upcoming events.
+            top cyber hubs, ranked leaders, and upcoming events — or click outside the regions in the
+            map box to view the #1 overall winner across all regions.
           </p>
         </div>
 
@@ -246,10 +286,15 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: SVG Map + Accessible Pills */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="rounded-xl border border-[#232A42] bg-[#0B0D15] p-3 sm:p-4">
+          <div
+            onClick={() => handleRegionPick("all")}
+            title="Click outside any region to view the #1 overall winner across all regions"
+            className="rounded-xl border border-[#232A42] bg-[#0B0D15] p-3 sm:p-4 cursor-pointer"
+          >
             <svg
               viewBox="35 25 930 725"
-              className="w-full h-auto max-h-[430px]"
+              className="w-full h-auto max-h-[430px] outline-none focus:outline-none select-none"
+              style={{ outline: "none" }}
               role="img"
               aria-label="Interactive regional map of Ethiopia"
             >
@@ -292,8 +337,13 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                 return (
                   <g
                     key={reg.id}
-                    onClick={() => handleRegionPick(reg.id)}
-                    className="cursor-pointer"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRegionPick(reg.id);
+                    }}
+                    className="cursor-pointer outline-none focus:outline-none"
+                    style={{ outline: "none" }}
                     role="button"
                     tabIndex={0}
                     aria-label={`Select ${reg.name} region`}
@@ -316,7 +366,8 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                       stroke={isSelected ? "#C4B5FD" : "#3E476E"}
                       strokeWidth={isSelected ? "2.6" : "1.5"}
                       strokeLinejoin="round"
-                      className="transition-colors duration-150 hover:fill-[#2D1B5E]"
+                      style={{ outline: "none" }}
+                      className="transition-colors duration-150 hover:fill-[#2D1B5E] outline-none focus:outline-none"
                     />
                     <text
                       x={reg.labelPos.x}
@@ -354,8 +405,13 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                 return (
                   <g
                     key={reg.id}
-                    onClick={() => handleRegionPick(reg.id)}
-                    className="cursor-pointer"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRegionPick(reg.id);
+                    }}
+                    className="cursor-pointer outline-none focus:outline-none"
+                    style={{ outline: "none" }}
                     role="button"
                     tabIndex={0}
                     aria-label={`Select ${reg.name} region`}
@@ -372,6 +428,7 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                       fill={isSelected ? "#A855F7" : "#F5B82E"}
                       stroke="#FFFFFF"
                       strokeWidth="1.6"
+                      style={{ outline: "none" }}
                     />
                     {/* Easy-to-tap City Pin */}
                     <circle
@@ -381,7 +438,8 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                       fill={isSelected ? "#7C3AED" : "#1E2440"}
                       stroke={isSelected ? "#F5B82E" : "#C4B5FD"}
                       strokeWidth={isSelected ? "3" : "2"}
-                      className="transition-colors duration-150 hover:fill-[#6D28D9]"
+                      style={{ outline: "none" }}
+                      className="transition-colors duration-150 hover:fill-[#6D28D9] outline-none"
                     />
                     <text
                       x={geo.cx}
@@ -429,7 +487,18 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
           </div>
 
           {/* Direct Region Pills (Great for Mobile & Accessibility) */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleRegionPick("all")}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                isOverallMode
+                  ? "bg-[#F5B82E] border-[#F5B82E] text-[#0A0A12]"
+                  : "bg-[#0B0D15] border-[#232A42] text-[#F5B82E] hover:border-[#F5B82E]/50"
+              }`}
+            >
+              All Ethiopia ({overallSnapshot.playerCount})
+            </button>
             {ACTIVE_MAP_REGIONS.map((reg) => {
               const isSelected = reg.id === selectedRegionId;
               const count = regionSnapshots[reg.id]?.playerCount || 0;
@@ -456,12 +525,18 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
           <div className="flex items-start justify-between gap-3 border-b border-[#1E2236] pb-4">
             <div>
               <span className="text-[11px] uppercase tracking-wider text-[#9E99B8] block">
-                Selected Region · {activeMeta.amharic}
+                {isOverallMode
+                  ? "National Overall · ኢትዮጵያ"
+                  : `Selected Region · ${activeMeta.amharic}`}
               </span>
               <h3 className="font-sans text-3xl font-bold uppercase text-[#F4F1FF]">
-                {activeMeta.name}
+                {isOverallMode ? "All Ethiopia" : activeMeta.name}
               </h3>
-              <span className="text-xs text-[#8E89A8]">Hub Center: {activeMeta.capital}</span>
+              <span className="text-xs text-[#8E89A8]">
+                {isOverallMode
+                  ? "Combined Standings Across All Regions"
+                  : `Hub Center: ${activeMeta.capital}`}
+              </span>
             </div>
             <Link
               href="/rankings"
@@ -494,15 +569,26 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
             </div>
           </div>
 
-          {/* Top Player in Region */}
+          {/* Top Player in Region OR Overall National Winner */}
           <div className="space-y-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8E89A8] block">
-              #1 Top Ranked Player
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8E89A8] flex items-center gap-1.5">
+              {isOverallMode ? (
+                <>
+                  <Trophy className="w-3.5 h-3.5 text-[#F5B82E]" />
+                  <span className="text-[#F5B82E]">#1 Overall Leader (All Regions)</span>
+                </>
+              ) : (
+                "#1 Top Ranked Player"
+              )}
             </span>
             {activeSnap.topPlayer ? (
               <Link
                 href={`/profile/${activeSnap.topPlayer.id}`}
-                className="p-3 rounded-xl border border-[#232A42] bg-[#11131D] hover:border-[#4B5582] transition flex items-center justify-between gap-3"
+                className={`p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+                  isOverallMode
+                    ? "border-[#F5B82E]/50 bg-gradient-to-r from-[#1A1625] to-[#11131D] hover:border-[#F5B82E]"
+                    : "border-[#232A42] bg-[#11131D] hover:border-[#4B5582]"
+                }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <img
@@ -515,8 +601,12 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
                       {activeSnap.topPlayer.gamerTag}
                     </span>
                     <span className="text-[11px] text-[#8E89A8] block truncate">
-                      {activeSnap.topPlayer.location?.communityName ||
-                        activeSnap.topPlayer.location?.woredaName}
+                      {isOverallMode
+                        ? `${activeSnap.topPlayer.location?.regionName || "Ethiopia"} · ${
+                            activeSnap.topPlayer.location?.communityName || ""
+                          }`
+                        : activeSnap.topPlayer.location?.communityName ||
+                          activeSnap.topPlayer.location?.woredaName}
                     </span>
                   </div>
                 </div>
@@ -531,7 +621,8 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
               </Link>
             ) : (
               <div className="p-3 rounded-xl border border-[#1E2236] bg-[#11131D] text-xs text-[#8E89A8]">
-                No ranked athletes recorded yet for this filter in {activeMeta.name}.
+                No ranked athletes recorded yet for this filter
+                {isOverallMode ? " across Ethiopia." : ` in ${activeMeta.name}.`}
               </div>
             )}
           </div>
@@ -540,7 +631,9 @@ export function EthiopiaInteractiveMap({ onSelectRegion }: EthiopiaInteractiveMa
           <div className="space-y-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8E89A8] flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[#A855F7]" />
-              Regional Events ({activeSnap.events.length})
+              {isOverallMode
+                ? `National Upcoming Events (${activeSnap.events.length})`
+                : `Regional Events (${activeSnap.events.length})`}
             </span>
 
             {activeSnap.events.length > 0 ? (

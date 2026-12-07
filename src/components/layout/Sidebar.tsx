@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import EthoraLogo, { EthoraEmblem } from "@/components/brand/EthoraLogo";
 import { useEthora } from "@/context/EthoraContext";
+import { canAccessAdmin, canManageTournaments } from "@/lib/authRole";
 
 interface SidebarProps {
   isCollapsed?: boolean;
@@ -35,7 +36,6 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = true,
   onToggleCollapse,
-  onOpenAIChat,
 }) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -52,8 +52,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
-  const isOrganizer = currentSession.role === "organizer" || currentSession.role === "organization" || currentSession.tag === "RiftAdmin";
-  const isAdmin = currentSession.role === "admin";
+  const isAdmin = canAccessAdmin(currentSession.role);
+  const isOrganizer = canManageTournaments(currentSession.role) && !isAdmin;
 
   interface NavItem {
     label: string;
@@ -277,22 +277,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               {/* Navigation Actions */}
               <div className="space-y-1">
-                <Link
-                  href="/profile"
-                  onClick={() => setRoleMenuOpen(false)}
-                  className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
-                >
-                  <User className="w-4 h-4 text-violet-400" />
-                  <span>View Athlete Passport</span>
-                </Link>
-                <Link
-                  href="/profile/settings"
-                  onClick={() => setRoleMenuOpen(false)}
-                  className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
-                >
-                  <Settings className="w-4 h-4 text-violet-400" />
-                  <span>Account Settings</span>
-                </Link>
+                {currentSession.role === "gamer" && (
+                  <>
+                    <Link
+                      href="/profile"
+                      onClick={() => setRoleMenuOpen(false)}
+                      className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                    >
+                      <User className="w-4 h-4 text-violet-400" />
+                      <span>View Athlete Passport</span>
+                    </Link>
+                    <Link
+                      href="/profile/settings"
+                      onClick={() => setRoleMenuOpen(false)}
+                      className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                    >
+                      <Settings className="w-4 h-4 text-violet-400" />
+                      <span>Account &amp; Verification Settings</span>
+                    </Link>
+                  </>
+                )}
+                {isOrganizer && (
+                  <>
+                    <Link
+                      href="/organizer"
+                      onClick={() => setRoleMenuOpen(false)}
+                      className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-violet-400" />
+                      <span>Organizer Hub</span>
+                    </Link>
+                    <Link
+                      href="/organizer/create"
+                      onClick={() => setRoleMenuOpen(false)}
+                      className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                    >
+                      <PlusCircle className="w-4 h-4 text-violet-400" />
+                      <span>Create Tournament</span>
+                    </Link>
+                    <Link
+                      href="/organizer#verify"
+                      onClick={() => setRoleMenuOpen(false)}
+                      className="w-full p-2 rounded-xl text-xs text-amber-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-amber-400" />
+                      <span>Request Verification</span>
+                    </Link>
+                  </>
+                )}
                 {isAdmin && (
                   <Link
                     href="/admin"
@@ -531,28 +563,69 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Navigation Actions */}
             <div className="space-y-1">
-              <Link
-                href="/profile"
-                onClick={() => {
-                  setRoleMenuOpen(false);
-                  setMobileOpen(false);
-                }}
-                className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
-              >
-                <User className="w-4 h-4 text-violet-400" />
-                <span>View Athlete Passport</span>
-              </Link>
-              <Link
-                href="/profile/settings"
-                onClick={() => {
-                  setRoleMenuOpen(false);
-                  setMobileOpen(false);
-                }}
-                className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
-              >
-                <Settings className="w-4 h-4 text-violet-400" />
-                <span>Account Settings</span>
-              </Link>
+              {currentSession.role === "gamer" && (
+                <>
+                  <Link
+                    href="/profile"
+                    onClick={() => {
+                      setRoleMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                  >
+                    <User className="w-4 h-4 text-violet-400" />
+                    <span>View Athlete Passport</span>
+                  </Link>
+                  <Link
+                    href="/profile/settings"
+                    onClick={() => {
+                      setRoleMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                  >
+                    <Settings className="w-4 h-4 text-violet-400" />
+                    <span>Account &amp; Verification Settings</span>
+                  </Link>
+                </>
+              )}
+              {isOrganizer && (
+                <>
+                  <Link
+                    href="/organizer"
+                    onClick={() => {
+                      setRoleMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-violet-400" />
+                    <span>Organizer Hub</span>
+                  </Link>
+                  <Link
+                    href="/organizer/create"
+                    onClick={() => {
+                      setRoleMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="w-full p-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                  >
+                    <PlusCircle className="w-4 h-4 text-violet-400" />
+                    <span>Create Tournament</span>
+                  </Link>
+                  <Link
+                    href="/organizer#verify"
+                    onClick={() => {
+                      setRoleMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="w-full p-2 rounded-xl text-xs text-amber-200 hover:text-white hover:bg-[#141826] flex items-center gap-2.5 transition"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-amber-400" />
+                    <span>Request Verification</span>
+                  </Link>
+                </>
+              )}
               {isAdmin && (
                 <Link
                   href="/admin"
@@ -664,17 +737,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Quick AI Icon in Mobile Header */}
-          <button
-            onClick={onOpenAIChat}
-            className="px-2.5 py-1.5 rounded-xl bg-[#14111F] text-[#F4F1FF] border border-[rgba(168,85,247,0.35)] hover:border-[#A855F7] flex items-center gap-1.5 text-xs font-bold"
-          >
-            <div className="w-4 h-4 rounded-md overflow-hidden flex items-center justify-center">
-              <img src="/ai-copilot-bot.svg" alt="ETHORA AI" className="w-full h-full object-contain filter drop-shadow-[0_0_4px_rgba(168,85,247,0.6)]" />
-            </div>
-            <span>AI</span>
-          </button>
-
           <button
             onClick={() => {
               setMobileOpen(true);

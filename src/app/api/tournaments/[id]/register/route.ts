@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { unlockAchievementForGamer } from "@/lib/achievements";
+import { canCompeteAsGamer, getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,14 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const role = getRequestRole(req);
+    if (!canCompeteAsGamer(role)) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Gamer account required to register for tournaments" },
+        { status: 403 }
+      );
+    }
+
     const tournamentId = params.id;
     const body = await req.json();
 

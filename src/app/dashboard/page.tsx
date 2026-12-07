@@ -218,7 +218,7 @@ export default function GamerDashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
         {/* TILE 1: INTERACTIVE RATING VELOCITY AREA CHART (Spans 6 cols on lg) */}
         <div className="lg:col-span-6 rounded-3xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-5 flex flex-col justify-between space-y-4 shadow-xl relative overflow-hidden">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-violet-400" />
@@ -347,7 +347,7 @@ export default function GamerDashboardPage() {
 
         {/* TILE 2: WIN/LOSS CIRCULAR DONUT GAUGE (Spans 3 cols on lg) */}
         <div className="lg:col-span-3 rounded-3xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-5 flex flex-col justify-between space-y-3 shadow-xl">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <h3 className="font-sans text-[16px] font-semibold text-white">Win Ratio</h3>
               <p className="text-[12px] text-slate-400">Sanctioned match conversion</p>
@@ -413,7 +413,7 @@ export default function GamerDashboardPage() {
 
         {/* TILE 3: COMBAT FORM & K/D ACCURACY (Spans 3 cols on lg) */}
         <div className="lg:col-span-3 rounded-3xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-5 flex flex-col justify-between space-y-4 shadow-xl">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <h3 className="font-sans text-[16px] font-semibold text-white">Recent Form</h3>
               <p className="text-[12px] text-slate-400">Last 5 competitive series</p>
@@ -635,7 +635,7 @@ export default function GamerDashboardPage() {
         <div className="lg:col-span-8 space-y-8">
           {/* TOURNAMENT PASSES & LIVE SCHEDULE (Ticket Style) */}
           <div className="rounded-3xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-sans text-[16px] font-semibold text-white flex items-center gap-2">
                   <Swords className="w-5 h-5 text-cyan-400" />
@@ -927,7 +927,7 @@ export default function GamerDashboardPage() {
                   key={tourn.id}
                   className="p-3.5 rounded-2xl border border-[rgba(168,85,247,0.25)] bg-[#141826] hover:border-violet-500/50 transition space-y-2 group"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase text-violet-300 bg-violet-950 px-2 py-0.5 rounded border border-violet-800/40 font-mono">
                       {tourn.gameName}
                     </span>
@@ -954,7 +954,7 @@ export default function GamerDashboardPage() {
 
           {/* ACHIEVEMENTS TROPHY CASE */}
           <div className="rounded-3xl border border-[rgba(168,85,247,0.25)] bg-[#14111F] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-400" />
                 <h3 className="font-sans text-[16px] font-semibold text-white">

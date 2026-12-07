@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { canAccessAdmin, getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,14 @@ export async function GET(req: Request) {
 // POST /api/disputes - Submit a new Fair Play or Match Dispute report
 export async function POST(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (callerRole === "guest") {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Sign in to submit a Fair Play dispute" },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const {
       tournamentId,
@@ -78,6 +87,14 @@ export async function POST(req: Request) {
 // PATCH /api/disputes - Admin resolves a dispute (upheld / dismissed) and updates accused trustScore
 export async function PATCH(req: Request) {
   try {
+    const callerRole = getRequestRole(req);
+    if (!canAccessAdmin(callerRole)) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Administrator role required to resolve Fair Play disputes" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { id, status, resolutionNotes, trustPenalty = 15 } = body;
 

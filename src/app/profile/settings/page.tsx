@@ -14,6 +14,8 @@ import {
 import { useEthora } from "@/context/EthoraContext";
 import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES, getZonesByRegion, getWoredasByZone } from "@/data/geography";
 import { compressAndEncodeImage, PRESET_AVATARS, normalizeAvatarPath } from "@/lib/imageUpload";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { VerificationRequestCard } from "@/components/profile/VerificationRequestCard";
 
 export default function ProfileSettingsPage() {
   const { currentUser, updateGamerProfile } = useEthora();
@@ -95,7 +97,12 @@ export default function ProfileSettingsPage() {
   };
 
   return (
-    <div className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <RoleGuard
+      allowedRoles={["gamer"]}
+      areaName="Passport & Verification Settings"
+      requiredLabel="Gamer"
+    >
+      <div className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
           <Link
@@ -396,7 +403,10 @@ export default function ProfileSettingsPage() {
           </button>
         </div>
       </form>
+
+      <VerificationRequestCard accountType="gamer" />
     </div>
+    </RoleGuard>
   );
 }
 

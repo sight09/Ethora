@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { calculateEloDelta } from "@/lib/elo";
+import { canCompeteAsGamer, canManageTournaments, getRequestRole } from "@/lib/authRole";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,16 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    const callerRole = getRequestRole(req);
+    const isManager = canManageTournaments(callerRole);
+    const isGamer = canCompeteAsGamer(callerRole);
+    if (!isManager && !isGamer) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Sign in as a Gamer or Tournament Manager" },
+        { status: 403 }
+      );
+    }
+
     const tournamentId = params.id;
     const body = await req.json();
 
@@ -97,20 +108,99 @@ export async function PATCH(
     const previousBrackets: BracketItem[] = JSON.parse(tournament.brackets || "[]");
     let finalBrackets: BracketItem[] = [];
 
-    // Option A: Full bracket array provided directly
-    if (Array.isArray(body.brackets)) {
+    // Option A: Player or Manager Match Room update (check-in, score claim, proof upload, dual confirm)
+    if (body.matchId && body.matchRoomUpdates) {
+      const updates = body.matchRoomUpdates as Record<string, unknown>;
+      if (!isManager) {
+        const playerAllowedKeys = new Set([
+          "readyParticipants",
+          "claimedScore1",
+          "claimedScore2",
+          "claimedByTag",
+          "proofScreenshot",
+          "confirmedByP1",
+          "confirmedByP2",
+          "status",
+        ]);
+        const illegalKeys = Object.keys(updates).filter((k) => !playerAllowedKeys.has(k));
+        if (illegalKeys.length > 0 || (updates.status !== undefined && updates.status !== "in_progress" && updates.status !== "scheduled")) {
+          return NextResponse.json(
+            { success: false, error: "Forbidden: Organizer role required for room credentials, referee lock, or bracket edits" },
+            { status: 403 }
+          );
+        }
+      }
+
+      let verifiedMatch: BracketItem | null = null;
+      let advancingParticipant: MatchParticipant | null = null;
+
+      const firstPass = previousBrackets.map((m) => {
+        if (m.id !== body.matchId) return m;
+        const merged: BracketItem = { ...m, ...updates };
+        if (
+          merged.confirmedByP1 &&
+          merged.confirmedByP2 &&
+          merged.proofScreenshot &&
+          merged.claimedScore1 !== undefined &&
+          merged.claimedScore2 !== undefined &&
+          !merged.proofVerified
+        ) {
+          const p1Won = Number(merged.claimedScore1) >= Number(merged.claimedScore2);
+          merged.proofVerified = true;
+          merged.status = "completed";
+          merged.verifiedBy = "Dual-Player Proof Confirmation";
+          merged.verifiedAt = new Date().toISOString();
+          merged.participant1 = {
+            ...merged.participant1,
+            id: merged.participant1?.id || "",
+            score: Number(merged.claimedScore1),
+            isWinner: p1Won,
+          };
+          merged.participant2 = {
+            ...merged.participant2,
+            id: merged.participant2?.id || "",
+            score: Number(merged.claimedScore2),
+            isWinner: !p1Won,
+          };
+          verifiedMatch = merged;
+          advancingParticipant = p1Won ? merged.participant1 : merged.participant2;
+        }
+        return merged;
+      });
+
+      finalBrackets = firstPass.map((m) => {
+        if (verifiedMatch && advancingParticipant && (m.round || 1) === (verifiedMatch.round || 1) + 1) {
+          const targetNum = Math.ceil((verifiedMatch.matchNumber || 1) / 2);
+          if (m.matchNumber === targetNum) {
+            const goesToP1 = (verifiedMatch.matchNumber || 1) % 2 === 1;
+            return goesToP1
+              ? { ...m, participant1: { ...advancingParticipant, score: m.participant1?.score ?? 0, isWinner: false } }
+              : { ...m, participant2: { ...advancingParticipant, score: m.participant2?.score ?? 0, isWinner: false } };
+          }
+        }
+        return m;
+      });
+    }
+    // Option B: Full bracket array provided directly (Organizer / Organization / Admin only)
+    else if (Array.isArray(body.brackets)) {
+      if (!isManager) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Organizer role required to replace tournament brackets" },
+          { status: 403 }
+        );
+      }
       finalBrackets = body.brackets as BracketItem[];
     }
-    // Option B: Match Room or Score update payload
+    // Option C: Official Referee Score Lock & Verification (Organizer / Organization / Admin only)
     else if (body.matchId) {
+      if (!isManager) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Organizer or Referee role required to lock official match results" },
+          { status: 403 }
+        );
+      }
       finalBrackets = previousBrackets.map((m) => {
         if (m.id === body.matchId) {
-          if (body.matchRoomUpdates) {
-            return {
-              ...m,
-              ...body.matchRoomUpdates,
-            };
-          }
           const p1Won = m.participant1?.id === body.winnerParticipantId;
           const p2Won = m.participant2?.id === body.winnerParticipantId;
           const proofVerified = Boolean(body.proofVerified ?? m.proofVerified);

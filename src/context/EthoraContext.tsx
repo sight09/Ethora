@@ -15,6 +15,7 @@ import {
   INITIAL_ORGANIZATIONS,
 } from "@/data/mockData";
 import { normalizeAvatarPath } from "@/lib/imageUpload";
+import { getAuthHeaders } from "@/lib/authRole";
 
 export type RoleType = "gamer" | "organizer" | "organization" | "admin" | "guest";
 
@@ -500,6 +501,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       localStorage.removeItem("ethora_active_role");
       localStorage.removeItem("ethora_user_session");
+      document.cookie = "ethora_role=guest; path=/; SameSite=Lax";
     } catch { }
   };
 
@@ -739,17 +741,19 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const currentUser =
-    gamers.find(
-      (g) =>
-        g.id === currentSession.gamerId ||
-        (currentSession.gamerId === "gamer-1" && (g.id === "gamer-viper" || g.gamerTag === "ViperX")) ||
-        (currentSession.gamerId === "gamer-viper" && (g.id === "gamer-1" || g.gamerTag === "ViperX")) ||
-        (currentSession.tag && g.gamerTag?.toLowerCase() === currentSession.tag?.toLowerCase()) ||
-        (currentSession.email && g.email && g.email.toLowerCase() === currentSession.email.toLowerCase())
-    ) ||
-    gamers.find((g) => g.gamerTag?.toLowerCase() === "viperx") ||
-    gamers[0] ||
-    null;
+    currentSession.role === "gamer"
+      ? gamers.find(
+          (g) =>
+            g.id === currentSession.gamerId ||
+            (currentSession.gamerId === "gamer-1" && (g.id === "gamer-viper" || g.gamerTag === "ViperX")) ||
+            (currentSession.gamerId === "gamer-viper" && (g.id === "gamer-1" || g.gamerTag === "ViperX")) ||
+            (currentSession.tag && g.gamerTag?.toLowerCase() === currentSession.tag?.toLowerCase()) ||
+            (currentSession.email && g.email && g.email.toLowerCase() === currentSession.email.toLowerCase())
+        ) ||
+        gamers.find((g) => g.gamerTag?.toLowerCase() === "viperx") ||
+        gamers[0] ||
+        null
+      : null;
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -814,7 +818,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Asynchronously sync registration to SQLite database
     fetch(`/api/tournaments/${tournamentId}/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify(newRegistration),
     }).catch(() => {});
 
@@ -881,7 +885,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Persist registration status & payment verification in SQLite
     fetch(`/api/tournaments/${tournamentId}/registrations`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
         registrationId,
         status: newStatus,
@@ -906,7 +910,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Asynchronously sync new tournament to SQLite database
     fetch("/api/tournaments", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify(created),
     }).catch(() => {});
 
@@ -1027,7 +1031,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Asynchronously sync updated bracket matches & verified Elo to SQLite database
     fetch(`/api/tournaments/${tournamentId}/brackets`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
         brackets: finalBrackets,
         matchId,
@@ -1060,7 +1064,6 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     matchId: string,
     updates: Partial<BracketMatch>
   ) => {
-    let finalBrackets: BracketMatch[] = [];
     const updatedTournaments = tournaments.map((t) => {
       if (t.id === tournamentId && t.brackets) {
         let verifiedCompletedMatch: BracketMatch | null = null;
@@ -1111,7 +1114,6 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           return m;
         });
 
-        finalBrackets = updatedBrackets;
         return { ...t, brackets: updatedBrackets };
       }
       return t;
@@ -1120,9 +1122,8 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch(`/api/tournaments/${tournamentId}/brackets`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
-        brackets: finalBrackets,
         matchId,
         matchRoomUpdates: updates,
       }),
@@ -1234,7 +1235,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch(`/api/tournaments/${tournamentId}/brackets`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({ brackets: newBrackets }),
     }).catch((err) => console.error("Failed to save generated bracket:", err));
   };
@@ -1253,7 +1254,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       const res = await fetch("/api/disputes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
         body: JSON.stringify(newDispute),
       });
       const data = await res.json();
@@ -1301,7 +1302,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch("/api/disputes", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({ id: disputeId, status, resolutionNotes }),
     }).catch((err) => console.error("Failed to resolve dispute in DB:", err));
   };
@@ -1322,7 +1323,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (fullUpdatedGamer) {
       fetch("/api/gamers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
         body: JSON.stringify(fullUpdatedGamer),
       }).catch((err) => console.error("Failed to sync gamer profile to DB:", err));
     }
@@ -1381,7 +1382,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (targetGamerWithAccount) {
       fetch("/api/gamers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
         body: JSON.stringify(targetGamerWithAccount),
       }).catch((err) => console.error("Failed to sync connected game account to DB:", err));
     }
@@ -1438,7 +1439,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Asynchronously persist new team to SQLite database
     fetch("/api/teams", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify(newTeam),
     }).catch((err) => console.error("Failed to persist team to DB:", err));
 
@@ -1480,7 +1481,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch("/api/teams", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
         action: "request_join",
         teamId,
@@ -1540,7 +1541,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch("/api/teams", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
         action: "respond_request",
         teamId,
@@ -1559,7 +1560,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     fetch("/api/teams", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
       body: JSON.stringify({
         action: "toggle_recruiting",
         teamId,
@@ -1567,6 +1568,13 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }),
     }).catch((err) => console.error("Failed to toggle recruiting:", err));
   };
+
+  useEffect(() => {
+    if (!isInitialized) return;
+    try {
+      document.cookie = `ethora_role=${currentSession.role}; path=/; SameSite=Lax`;
+    } catch { }
+  }, [currentSession.role, isInitialized]);
 
   const isAuthenticated = currentSession.role !== "guest" && Boolean(currentSession.email || currentSession.gamerId);
 
