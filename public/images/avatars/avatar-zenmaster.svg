@@ -1,21 +1,88 @@
-<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="zen-bg" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#131B2E"/>
-      <stop offset="100%" stop-color="#050811"/>
+    <radialGradient id="zen-bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#0D0B1F"/>
+      <stop offset="100%" stop-color="#05040B"/>
     </radialGradient>
-    <linearGradient id="zen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#6366F1"/>
+    <radialGradient id="zen-aura" cx="50%" cy="44%" r="42%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#05040B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zen-metal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="45%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
     </linearGradient>
+    <linearGradient id="zen-hair" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <linearGradient id="zen-cyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="50%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <filter id="zen-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </defs>
-  <circle cx="64" cy="64" r="62" fill="url(#zen-bg)" stroke="#6366F1" stroke-width="3"/>
-  <circle cx="64" cy="50" r="22" fill="url(#zen-grad)"/>
-  <!-- Cyber Hood / Mask -->
-  <path d="M42 42 C42 28 86 28 86 42 L86 64 C86 70 76 74 64 74 C52 74 42 70 42 64 Z" fill="#1E293B" opacity="0.85"/>
-  <!-- Glowing eye slits -->
-  <ellipse cx="55" cy="52" rx="4" ry="2" fill="#38BDF8"/>
-  <ellipse cx="73" cy="52" rx="4" ry="2" fill="#38BDF8"/>
-  <!-- Tactical Collar -->
-  <path d="M28 108 C30 86 46 82 64 82 C82 82 98 86 100 108 Z" fill="url(#zen-grad)"/>
+
+  <rect width="512" height="512" fill="url(#zen-bg)"/>
+  <circle cx="256" cy="225" r="220" fill="url(#zen-aura)"/>
+
+  <!-- Orbital Cyber Halo -->
+  <circle cx="256" cy="215" r="168" fill="none" stroke="#22D3EE" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="14 8"/>
+  <circle cx="256" cy="215" r="144" fill="none" stroke="#818CF8" stroke-opacity="0.28" stroke-width="1.5"/>
+  <path d="M126 150 A145 145 0 0 1 386 150" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" filter="url(#zen-glow)"/>
+
+  <!-- Tech Shoulders & Tactical Collar -->
+  <path d="M62 512 L96 382 L166 346 L256 368 L346 346 L416 382 L450 512 Z" fill="url(#zen-metal)" stroke="#334155" stroke-width="2"/>
+  <path d="M110 385 L176 355 L196 420 L132 456 Z" fill="#0F172A" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M402 385 L336 355 L316 420 L380 456 Z" fill="#0F172A" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- High Collar -->
+  <path d="M158 320 L182 396 L256 418 L330 396 L354 320 L318 296 L256 334 L194 296 Z" fill="#111827" stroke="#6366F1" stroke-width="2.5"/>
+  <path d="M174 330 L256 364 L338 330" fill="none" stroke="#22D3EE" stroke-width="2" filter="url(#zen-glow)"/>
+  <!-- Chest Core Node -->
+  <polygon points="256,426 276,456 256,486 236,456" fill="#082F49" stroke="#22D3EE" stroke-width="2"/>
+  <polygon points="256,438 267,456 256,474 245,456" fill="#67E8F9" filter="url(#zen-glow)"/>
+
+  <!-- Neck & Face Shadow -->
+  <path d="M214 292 L298 292 L292 362 L256 382 L220 362 Z" fill="#090D1A"/>
+  <path d="M186 184 C186 130 218 106 256 106 C294 106 326 130 326 184 L318 274 C312 308 282 332 256 332 C230 332 200 308 194 274 Z" fill="#1E1B3A" stroke="#475569" stroke-width="2"/>
+  <!-- Facial Cheek & Jaw Plating -->
+  <path d="M196 226 L224 252 L226 308 L200 282 Z" fill="#0F172A"/>
+  <path d="M316 226 L288 252 L286 308 L312 282 Z" fill="#0F172A"/>
+  <path d="M226 286 L256 298 L286 286 L278 320 L256 330 L234 320 Z" fill="#0B1120" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- White-Silver Cyber Hair -->
+  <path d="M168 206 C158 148 188 84 256 80 C324 84 354 148 344 206 C334 176 318 158 294 146 L276 178 L256 136 L236 178 L218 146 C194 158 178 176 168 206 Z" fill="url(#zen-hair)"/>
+  <path d="M166 196 L146 228 L178 214 L182 178 Z" fill="#94A3B8"/>
+  <path d="M346 196 L366 228 L334 214 L330 178 Z" fill="#94A3B8"/>
+  <path d="M256 76 L242 126 L256 114 L270 126 Z" fill="#F8FAFC"/>
+
+  <!-- Holographic Tactical Visor & Glowing Eyes -->
+  <path d="M192 206 L246 218 L256 212 L266 218 L320 206 L314 236 L266 244 L256 236 L246 244 L198 236 Z" fill="#082F49" fill-opacity="0.88" stroke="url(#zen-cyan)" stroke-width="2.5"/>
+  <path d="M206 216 L240 226 L212 230 Z" fill="#67E8F9" filter="url(#zen-glow)"/>
+  <path d="M306 216 L272 226 L300 230 Z" fill="#67E8F9" filter="url(#zen-glow)"/>
+  <!-- Forehead Cyber Crest -->
+  <polygon points="256,154 264,174 256,192 248,174" fill="#67E8F9" filter="url(#zen-glow)"/>
+
+  <!-- Headset Ears -->
+  <rect x="164" y="196" width="22" height="58" rx="9" fill="#0F172A" stroke="#22D3EE" stroke-width="2"/>
+  <rect x="326" y="196" width="22" height="58" rx="9" fill="#0F172A" stroke="#22D3EE" stroke-width="2"/>
+  <circle cx="175" cy="225" r="5" fill="#22D3EE" filter="url(#zen-glow)"/>
+  <circle cx="337" cy="225" r="5" fill="#22D3EE" filter="url(#zen-glow)"/>
+
+  <!-- Floating Particles -->
+  <circle cx="98" cy="148" r="3" fill="#67E8F9" opacity="0.8"/>
+  <circle cx="418" cy="166" r="2.5" fill="#A5B4FC" opacity="0.8"/>
+  <circle cx="404" cy="296" r="3" fill="#22D3EE" opacity="0.7"/>
+  <circle cx="114" cy="306" r="2.5" fill="#818CF8" opacity="0.7"/>
 </svg>

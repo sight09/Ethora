@@ -13,12 +13,12 @@ import {
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { ETHIOPIA_GEOGRAPHY, ETHIOPIAN_UNIVERSITIES, getZonesByRegion, getWoredasByZone } from "@/data/geography";
-import { compressAndEncodeImage, PRESET_AVATARS } from "@/lib/imageUpload";
+import { compressAndEncodeImage, PRESET_AVATARS, normalizeAvatarPath } from "@/lib/imageUpload";
 
 export default function ProfileSettingsPage() {
   const { currentUser, updateGamerProfile } = useEthora();
 
-  const [avatar, setAvatar] = useState(currentUser?.avatar || "/images/avatars/avatar-viper.svg");
+  const [avatar, setAvatar] = useState(normalizeAvatarPath(currentUser?.avatar));
   const [isCompressing, setIsCompressing] = useState(false);
   const [gamerTag, setGamerTag] = useState(currentUser?.gamerTag || "ViperX");
   const [realName, setRealName] = useState(currentUser?.realName || "Yared Tadesse");
@@ -161,25 +161,29 @@ export default function ProfileSettingsPage() {
 
             {/* Presets Grid */}
             <div>
-              <span className="text-[10px] font-bold uppercase font-mono tracking-wider text-slate-400 block mb-2">
-                Offline Cyberpunk Presets
+              <span className="text-[10px] font-bold uppercase font-mono tracking-wider text-slate-400 block mb-2.5">
+                ETHORA Pro Esports Avatars
               </span>
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5">
                 {PRESET_AVATARS.map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => setAvatar(p.path)}
-                    className={`relative p-1 rounded-xl border flex flex-col items-center gap-1 transition ${
+                    className={`group relative p-1.5 rounded-xl border flex flex-col items-center gap-1.5 transition ${
                       avatar === p.path
-                        ? "border-purple-400 bg-purple-600/20 shadow-[0_0_10px_rgba(168,85,247,0.4)]"
-                        : "border-[#232A42] bg-[#0E111A] hover:border-slate-600"
+                        ? "border-purple-400 bg-purple-600/20 shadow-[0_0_14px_rgba(168,85,247,0.45)]"
+                        : "border-[#232A42] bg-[#0E111A] hover:border-purple-500/50"
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-lg overflow-hidden bg-black/40">
-                      <img src={p.path} alt={p.name} className="w-full h-full object-cover" />
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#0A0A12] border border-white/5">
+                      <img
+                        src={p.path}
+                        alt={p.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
                     </div>
-                    <span className="text-[9px] text-slate-300 truncate w-full text-center">
+                    <span className="text-[10px] font-medium text-slate-200 truncate w-full text-center">
                       {p.name.split(" ")[0]}
                     </span>
                   </button>

@@ -78,15 +78,31 @@ export function compressAndEncodeImage(
 }
 
 export const PRESET_AVATARS = [
-  { id: "viper", name: "Viper Duelist", path: "/images/avatars/avatar-viper.svg" },
-  { id: "lion", name: "LionCity Ops", path: "/images/avatars/avatar-lion.svg" },
-  { id: "rift", name: "Rift Syndicate", path: "/images/avatars/avatar-rift.svg" },
-  { id: "apex", name: "Apex Warrior", path: "/images/avatars/avatar-apex.svg" },
-  { id: "habesha", name: "Habesha Crest", path: "/images/avatars/avatar-habesha.svg" },
-  { id: "zen", name: "Zen Precision", path: "/images/avatars/avatar-zenmaster.svg" },
-  { id: "legacy1", name: "ShadowKing", path: "/images/avatar-shadowking.png" },
-  { id: "legacy2", name: "GameRift", path: "/images/avatar-gamerift.png" },
+  { id: "viper", name: "Viper Assassin", path: "/images/avatars/avatar-viper.jpg" },
+  { id: "lion", name: "Cyber Lion", path: "/images/avatars/avatar-lion.jpg" },
+  { id: "habesha", name: "Habesha Knight", path: "/images/avatars/avatar-habesha.jpg" },
+  { id: "rift", name: "Rift Phantom", path: "/images/avatars/avatar-rift.jpg" },
+  { id: "apex", name: "Apex Sniper", path: "/images/avatars/avatar-apex.svg" },
+  { id: "zen", name: "Zen Tactician", path: "/images/avatars/avatar-zenmaster.svg" },
+  { id: "luna", name: "Neon Valkyrie", path: "/images/avatars/avatar-luna.svg" },
+  { id: "phoenix", name: "Abyssinia Phoenix", path: "/images/avatars/avatar-phoenix.svg" },
+  { id: "crest", name: "Apex Crest", path: "/images/avatars/avatar-apex-crest.jpg" },
 ];
+
+const LEGACY_AVATAR_MAP: Record<string, string> = {
+  "/images/avatars/avatar-viper.svg": "/images/avatars/avatar-viper.jpg",
+  "/images/avatars/avatar-lion.svg": "/images/avatars/avatar-lion.jpg",
+  "/images/avatars/avatar-habesha.svg": "/images/avatars/avatar-habesha.jpg",
+  "/images/avatars/avatar-rift.svg": "/images/avatars/avatar-rift.jpg",
+  "/images/avatar-shadowking.png": "/images/avatars/avatar-apex-crest.jpg",
+  "/images/avatar-gamerift.png": "/images/avatars/avatar-phoenix.svg",
+  "/images/avatar-zenmaster.png": "/images/avatars/avatar-zenmaster.svg",
+};
+
+export function normalizeAvatarPath(avatar?: string): string {
+  if (!avatar) return "/images/avatars/avatar-viper.jpg";
+  return LEGACY_AVATAR_MAP[avatar] || avatar;
+}
 
 export const PRESET_BANNERS = [
   { id: "stadium", name: "Millennium Hall Arena", path: "/images/ethora-stadium-banner.jpg" },

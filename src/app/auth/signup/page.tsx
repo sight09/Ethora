@@ -17,12 +17,12 @@ import {
   ChevronDown,
   ChevronRight,
   Globe,
-  Rocket,
   Sparkles,
 } from "lucide-react";
 import { useEthora, DEMO_ACCOUNTS, DemoAccount, RoleType } from "@/context/EthoraContext";
 import { InteractiveAuthMascot } from "@/components/auth/InteractiveAuthMascot";
 import { OAuthModal } from "@/components/auth/OAuthModal";
+import { PRESET_AVATARS } from "@/lib/imageUpload";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -39,6 +39,7 @@ export default function SignUpPage() {
   const [regTag, setRegTag] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regRole, setRegRole] = useState<RoleType>("gamer");
+  const [regAvatar, setRegAvatar] = useState<string>(PRESET_AVATARS[0].path);
   const [regPassword, setRegPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -50,17 +51,12 @@ export default function SignUpPage() {
   // UI state
   const [loading, setLoading] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState<string>("demo-viper");
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   // Quick-fill helper for simulation mode
   const handleSelectDemoAccount = (account: DemoAccount) => {
     setSelectedDemoId(account.id);
     setEmail(account.email);
     setPassword(account.password);
-    setStatusNotice(`Auto-filled: ${account.tag}`);
-    setTimeout(() => {
-      setStatusNotice(null);
-    }, 2500);
   };
 
   const handleRegister = (e: React.FormEvent) => {
@@ -74,6 +70,7 @@ export default function SignUpPage() {
         email: regEmail || "gamer@ethora.et",
         role: regRole,
         password: regPassword || "password123",
+        avatar: regAvatar,
       });
       setLoading(false);
 
@@ -425,6 +422,33 @@ export default function SignUpPage() {
                       >
                         Organizer
                       </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[13px] font-[600] text-[#B8B3CC] mb-1.5">
+                      Choose Your Esports Avatar
+                    </label>
+                    <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
+                      {PRESET_AVATARS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setRegAvatar(preset.path)}
+                          title={preset.name}
+                          className={`p-0.5 rounded-xl border transition overflow-hidden ${
+                            regAvatar === preset.path
+                              ? "border-[#A855F7] bg-[#A855F7]/20 shadow-[0_0_10px_rgba(168,85,247,0.5)] scale-105"
+                              : "border-[rgba(168,85,247,0.2)] bg-[#0A0A12] hover:border-[#A855F7]/60"
+                          }`}
+                        >
+                          <img
+                            src={preset.path}
+                            alt={preset.name}
+                            className="w-full aspect-square rounded-lg object-cover"
+                          />
+                        </button>
+                      ))}
                     </div>
                   </div>
 

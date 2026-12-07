@@ -38,7 +38,7 @@ const DEFAULT_LEADERBOARDS: Record<
         team: "ADDIS WOLVES",
         points: "12,450",
         color: "gold",
-        avatar: "/images/avatar-shadowking.png",
+        avatar: "/images/avatars/avatar-apex-crest.jpg",
         flag: "🇪🇹",
       },
       {
@@ -47,7 +47,7 @@ const DEFAULT_LEADERBOARDS: Record<
         team: "JIMMA TITANS",
         points: "11,230",
         color: "silver",
-        avatar: "/images/avatar-zenmaster.png",
+        avatar: "/images/avatars/avatar-zenmaster.svg",
         flag: "🇪🇹",
       },
       {
@@ -56,7 +56,7 @@ const DEFAULT_LEADERBOARDS: Record<
         team: "RIFT SQUAD",
         points: "10,980",
         color: "bronze",
-        avatar: "/images/avatar-gamerift.png",
+        avatar: "/images/avatars/avatar-phoenix.svg",
         flag: "🇪🇹",
       },
     ],

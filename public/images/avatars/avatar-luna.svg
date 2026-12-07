@@ -1,0 +1,85 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="luna-bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#3B0764"/>
+      <stop offset="55%" stop-color="#140724"/>
+      <stop offset="100%" stop-color="#06040D"/>
+    </radialGradient>
+    <radialGradient id="luna-aura" cx="50%" cy="42%" r="45%">
+      <stop offset="0%" stop-color="#EC4899" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#A855F7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#06040D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="luna-jacket" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E1065"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#090814"/>
+    </linearGradient>
+    <linearGradient id="luna-visor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="50%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="luna-hair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="45%" stop-color="#4C1D95"/>
+      <stop offset="100%" stop-color="#1E103C"/>
+    </linearGradient>
+    <filter id="luna-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#luna-bg)"/>
+  <circle cx="256" cy="215" r="220" fill="url(#luna-aura)"/>
+
+  <!-- Neon Ring Frame -->
+  <polygon points="256,42 434,144 434,368 256,470 78,368 78,144" fill="none" stroke="#EC4899" stroke-opacity="0.24" stroke-width="2"/>
+  <circle cx="256" cy="215" r="154" fill="none" stroke="#A855F7" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Techwear Jacket & Collar -->
+  <path d="M68 512 L108 380 L182 346 L256 374 L330 346 L404 380 L444 512 Z" fill="url(#luna-jacket)" stroke="#EC4899" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M168 320 L196 408 L256 424 L316 408 L344 320 L312 308 L256 352 L200 308 Z" fill="#130926" stroke="#C084FC" stroke-width="2"/>
+  <path d="M126 392 L182 364 L198 446" fill="none" stroke="#F472B6" stroke-width="2.5"/>
+  <path d="M386 392 L330 364 L314 446" fill="none" stroke="#22D3EE" stroke-width="2.5"/>
+
+  <!-- Back Hair Volume -->
+  <path d="M150 226 C140 132 184 78 256 78 C328 78 372 132 362 226 L378 318 L322 310 L190 310 L134 318 Z" fill="#17092E"/>
+
+  <!-- Headset Band & glowing Neon Cat/Wing Ear Cups -->
+  <path d="M154 206 A106 106 0 0 1 358 206" fill="none" stroke="#1E1B4B" stroke-width="18" stroke-linecap="round"/>
+  <path d="M154 206 A106 106 0 0 1 358 206" fill="none" stroke="#EC4899" stroke-width="3" stroke-linecap="round" filter="url(#luna-glow)"/>
+  <polygon points="154,142 174,100 198,136" fill="#1E1B4B" stroke="#EC4899" stroke-width="2.5"/>
+  <polygon points="358,142 338,100 314,136" fill="#1E1B4B" stroke="#22D3EE" stroke-width="2.5"/>
+
+  <!-- Neck & Stylized Face -->
+  <path d="M224 294 L288 294 L282 360 L256 376 L230 360 Z" fill="#1F1238"/>
+  <path d="M188 188 C188 134 218 112 256 112 C294 112 324 134 324 188 L314 274 C308 306 280 326 256 326 C232 326 204 306 198 274 Z" fill="#2A174A" stroke="#7E22CE" stroke-width="2"/>
+  <!-- Mask Lower Half -->
+  <path d="M204 252 L256 266 L308 252 L298 308 L256 326 L214 308 Z" fill="#0F091E" stroke="#EC4899" stroke-opacity="0.6" stroke-width="1.5"/>
+  <path d="M232 284 L256 294 L280 284" fill="none" stroke="#22D3EE" stroke-width="2" filter="url(#luna-glow)"/>
+
+  <!-- Dynamic Swept Bangs -->
+  <path d="M174 208 C172 132 212 92 262 94 C312 96 342 136 338 202 C318 168 292 146 258 148 L236 184 L222 152 C198 162 184 182 174 208 Z" fill="url(#luna-hair)"/>
+  <path d="M176 206 L154 278 L186 258 Z" fill="#7E22CE"/>
+  <path d="M336 206 L358 278 L326 258 Z" fill="#6B21A8"/>
+
+  <!-- Holographic Neon Visor Glasses -->
+  <path d="M188 198 L250 208 L256 202 L262 208 L324 198 L318 238 L266 244 L256 234 L246 244 L194 238 Z" fill="#0B0718" fill-opacity="0.92" stroke="url(#luna-visor)" stroke-width="3" filter="url(#luna-glow)"/>
+  <path d="M206 212 L242 220 L212 226 Z" fill="#F472B6" filter="url(#luna-glow)"/>
+  <path d="M306 212 L270 220 L300 226 Z" fill="#22D3EE" filter="url(#luna-glow)"/>
+
+  <!-- Headset Ear Cups -->
+  <rect x="148" y="186" width="32" height="72" rx="14" fill="#130926" stroke="#EC4899" stroke-width="2.5"/>
+  <rect x="332" y="186" width="32" height="72" rx="14" fill="#130926" stroke="#22D3EE" stroke-width="2.5"/>
+  <circle cx="164" cy="222" r="9" fill="#EC4899" filter="url(#luna-glow)"/>
+  <circle cx="348" cy="222" r="9" fill="#22D3EE" filter="url(#luna-glow)"/>
+
+  <circle cx="94" cy="190" r="3" fill="#F472B6"/>
+  <circle cx="418" cy="184" r="3" fill="#22D3EE"/>
+  <circle cx="394" cy="316" r="2.5" fill="#C084FC"/>
+</svg>

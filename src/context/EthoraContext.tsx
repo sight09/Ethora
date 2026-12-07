@@ -14,6 +14,7 @@ import {
   INITIAL_TEAMS,
   INITIAL_ORGANIZATIONS,
 } from "@/data/mockData";
+import { normalizeAvatarPath } from "@/lib/imageUpload";
 
 export type RoleType = "gamer" | "organizer" | "organization" | "admin" | "guest";
 
@@ -56,7 +57,7 @@ interface EthoraContextType {
   setRole: (role: RoleType) => void;
   login: (email: string, password?: string) => { success: boolean; session: UserSession };
   logout: () => void;
-  signUpUser: (data: { name: string; tag: string; email: string; role: RoleType; password?: string }) => UserSession;
+  signUpUser: (data: { name: string; tag: string; email: string; role: RoleType; password?: string; avatar?: string }) => UserSession;
   socialLogin: (
     provider: "discord" | "google" | "twitch",
     profileData: { tag: string; name: string; email: string; avatar?: string }
@@ -138,7 +139,7 @@ export const PRESET_SESSIONS: Record<RoleType, UserSession> = {
     gamerId: "gamer-viper",
     name: "Yared Tadesse",
     tag: "ViperX",
-    avatar: "/images/avatars/avatar-viper.svg",
+    avatar: "/images/avatars/avatar-viper.jpg",
     email: "yared.viper@ethora.et",
   },
   organizer: {
@@ -282,14 +283,15 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       const savedGamers = localStorage.getItem("ethora_gamers");
       if (savedGamers) {
-        setGamers(JSON.parse(savedGamers));
+        const parsedGamers = JSON.parse(savedGamers) as GamerProfile[];
+        setGamers(parsedGamers.map((g) => ({ ...g, avatar: normalizeAvatarPath(g.avatar) })));
       }
       const savedSession = localStorage.getItem("ethora_user_session");
       const savedRole = localStorage.getItem("ethora_active_role") as RoleType;
       if (savedSession) {
         const parsed = JSON.parse(savedSession);
         if (parsed && parsed.role !== "guest") {
-          setCurrentSession(parsed);
+          setCurrentSession({ ...parsed, avatar: normalizeAvatarPath(parsed.avatar) });
         }
       } else if (savedRole && savedRole !== "guest" && PRESET_SESSIONS[savedRole]) {
         setCurrentSession(PRESET_SESSIONS[savedRole]);
@@ -336,6 +338,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           const safeGamers = data.gamers.map((g: RawGamerApiItem) => ({
             ...g,
+            avatar: normalizeAvatarPath(g.avatar),
             connectedGames: Array.isArray(g.connectedGames) ? g.connectedGames : [],
             matchHistory: Array.isArray(g.matchHistory) ? g.matchHistory : [],
             achievements: Array.isArray(g.achievements) ? g.achievements : [],
@@ -495,15 +498,16 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch { }
   };
 
-  const signUpUser = (data: { name: string; tag: string; email: string; role: RoleType; password?: string }): UserSession => {
+  const signUpUser = (data: { name: string; tag: string; email: string; role: RoleType; password?: string; avatar?: string }): UserSession => {
     const newGamerId = `gamer-${Date.now()}`;
+    const chosenAvatar = data.avatar || "/images/avatars/avatar-habesha.jpg";
     const newSession: UserSession = {
       role: data.role || "gamer",
       gamerId: data.role === "gamer" ? newGamerId : undefined,
       organizationId: data.role === "organizer" || data.role === "organization" ? `org-${Date.now()}` : undefined,
       name: data.name,
       tag: data.tag,
-      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=300&auto=format&fit=crop",
+      avatar: chosenAvatar,
       email: data.email,
     };
 
@@ -516,7 +520,7 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         gamerTag: data.tag,
         realName: data.name,
         email: data.email,
-        avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=300&auto=format&fit=crop",
+        avatar: chosenAvatar,
         banner: "/images/ethora-stadium-banner.jpg",
         role: "gamer",
         bio: `Verified Ethiopian esports competitor. Newly registered athlete on ETHORA.`,
@@ -629,10 +633,10 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newAvatar =
       profileData.avatar ||
       (provider === "discord"
-        ? "/images/avatars/avatar-viper.svg"
+        ? "/images/avatars/avatar-viper.jpg"
         : provider === "google"
-        ? "/images/avatars/avatar-lion.svg"
-        : "/images/avatars/avatar-apex.svg");
+        ? "/images/avatars/avatar-lion.jpg"
+        : "/images/avatars/avatar-habesha.jpg");
 
     const newSession: UserSession = {
       role: "gamer",

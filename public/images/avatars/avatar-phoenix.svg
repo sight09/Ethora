@@ -1,0 +1,62 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="phx-bg" cx="50%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="55%" stop-color="#1E0B36"/>
+      <stop offset="100%" stop-color="#07040D"/>
+    </radialGradient>
+    <radialGradient id="phx-aura" cx="50%" cy="46%" r="46%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#A855F7" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#07040D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="phx-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="phx-violet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D8B4FE"/>
+      <stop offset="50%" stop-color="#9333EA"/>
+      <stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <filter id="phx-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#phx-bg)"/>
+  <circle cx="256" cy="236" r="220" fill="url(#phx-aura)"/>
+
+  <!-- Outer Emblem Shield -->
+  <path d="M256 46 L422 118 L402 328 L256 464 L110 328 L90 118 Z" fill="#0B0617" stroke="url(#phx-violet)" stroke-width="4"/>
+  <path d="M256 64 L404 128 L386 318 L256 442 L126 318 L108 128 Z" fill="none" stroke="url(#phx-gold)" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Abyssinian Plasma Wings -->
+  <path d="M256 268 L94 148 L128 214 L74 202 L138 258 L94 268 L176 316 Z" fill="url(#phx-violet)" stroke="#E9D5FF" stroke-width="1.5"/>
+  <path d="M256 268 L418 148 L384 214 L438 202 L374 258 L418 268 L336 316 Z" fill="url(#phx-violet)" stroke="#E9D5FF" stroke-width="1.5"/>
+  <path d="M256 250 L134 176 L158 228 L126 236 L196 290 Z" fill="url(#phx-gold)" opacity="0.88"/>
+  <path d="M256 250 L378 176 L354 228 L386 236 L316 290 Z" fill="url(#phx-gold)" opacity="0.88"/>
+
+  <!-- Crown Crest Plume -->
+  <path d="M256 76 L232 144 L256 128 L280 144 Z" fill="url(#phx-gold)" filter="url(#phx-glow)"/>
+  <path d="M222 104 L236 164 L256 150 L276 164 L290 104 L268 134 L256 96 L244 134 Z" fill="#FDE047"/>
+
+  <!-- Cyber Phoenix Head -->
+  <path d="M256 136 L306 186 L292 276 L256 336 L220 276 L206 186 Z" fill="#130826" stroke="url(#phx-gold)" stroke-width="3"/>
+  <path d="M256 154 L288 196 L256 306 L224 196 Z" fill="#2E1065"/>
+  <!-- Glowing Eyes -->
+  <polygon points="222,202 248,214 238,226 218,214" fill="#FEF08A" filter="url(#phx-glow)"/>
+  <polygon points="290,202 264,214 274,226 294,214" fill="#FEF08A" filter="url(#phx-glow)"/>
+  <!-- Sharp Beak -->
+  <polygon points="256,222 274,264 256,312 238,264" fill="url(#phx-gold)"/>
+
+  <!-- Ethiopian Flame Accents (Emerald/Gold/Crimson Spark) -->
+  <path d="M206 346 L256 382 L306 346 L256 416 Z" fill="#22C55E" fill-opacity="0.75"/>
+  <path d="M222 356 L256 388 L290 356 L256 404 Z" fill="#F59E0B"/>
+  <path d="M238 368 L256 390 L274 368 L256 396 Z" fill="#EF4444"/>
+</svg>

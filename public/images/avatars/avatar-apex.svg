@@ -1,20 +1,71 @@
-<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="apex-bg" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#1E1035"/>
-      <stop offset="100%" stop-color="#080314"/>
+    <radialGradient id="apex-bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#450A0A"/>
+      <stop offset="55%" stop-color="#17090F"/>
+      <stop offset="100%" stop-color="#07050A"/>
     </radialGradient>
-    <linearGradient id="apex-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
+    <radialGradient id="apex-aura" cx="50%" cy="42%" r="44%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#EF4444" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#07050A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="apex-armor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="45%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#090D16"/>
     </linearGradient>
+    <linearGradient id="apex-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <filter id="apex-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </defs>
-  <circle cx="64" cy="64" r="62" fill="url(#apex-bg)" stroke="#EC4899" stroke-width="3"/>
-  <!-- Apex Helm -->
-  <polygon points="64,22 88,44 80,78 48,78 40,44" fill="url(#apex-grad)"/>
-  <polygon points="64,36 78,50 72,66 56,66 50,50" fill="#080314"/>
-  <!-- Neon Visor Beam -->
-  <line x1="48" y1="52" x2="80" y2="52" stroke="#F43F5E" stroke-width="4" stroke-linecap="round"/>
-  <!-- Shoulder armor -->
-  <path d="M24 108 L40 84 L88 84 L104 108 Z" fill="url(#apex-grad)"/>
+
+  <rect width="512" height="512" fill="url(#apex-bg)"/>
+  <circle cx="256" cy="215" r="220" fill="url(#apex-aura)"/>
+
+  <!-- Crosshair HUD Circle -->
+  <circle cx="256" cy="215" r="166" fill="none" stroke="#F59E0B" stroke-opacity="0.25" stroke-width="2"/>
+  <line x1="256" y1="36" x2="256" y2="70" stroke="#F59E0B" stroke-width="3" stroke-opacity="0.6"/>
+  <line x1="76" y1="215" x2="110" y2="215" stroke="#EF4444" stroke-width="3" stroke-opacity="0.6"/>
+  <line x1="402" y1="215" x2="436" y2="215" stroke="#EF4444" stroke-width="3" stroke-opacity="0.6"/>
+
+  <!-- Heavy Tactical Pauldrons -->
+  <path d="M52 512 L88 372 L170 338 L256 364 L342 338 L424 372 L460 512 Z" fill="url(#apex-armor)" stroke="#475569" stroke-width="2"/>
+  <path d="M96 382 L176 348 L194 430 L118 468 Z" fill="#0F172A" stroke="url(#apex-gold)" stroke-width="2"/>
+  <path d="M416 382 L336 348 L318 430 L394 468 Z" fill="#0F172A" stroke="url(#apex-gold)" stroke-width="2"/>
+  <path d="M190 356 L256 382 L322 356 L296 440 L256 456 L216 440 Z" fill="#111827" stroke="#EF4444" stroke-width="2"/>
+
+  <!-- Tactical Recon Helmet -->
+  <path d="M172 204 C172 118 206 88 256 88 C306 88 340 118 340 204 L330 296 L284 342 L256 350 L228 342 L182 296 Z" fill="url(#apex-armor)" stroke="#64748B" stroke-width="2.5"/>
+  <!-- Helmet Forehead Ridge -->
+  <path d="M242 88 L270 88 L264 188 L256 198 L248 188 Z" fill="#0F172A" stroke="url(#apex-gold)" stroke-width="2"/>
+  <!-- Side Antenna -->
+  <rect x="156" y="182" width="18" height="68" rx="4" fill="#0F172A" stroke="#F59E0B" stroke-width="2"/>
+  <line x1="164" y1="182" x2="164" y2="112" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="164" cy="110" r="5" fill="#FDE047" filter="url(#apex-glow)"/>
+  <rect x="338" y="182" width="18" height="68" rx="4" fill="#0F172A" stroke="#F59E0B" stroke-width="2"/>
+
+  <!-- Angular Visor & Crimson/Gold Optics -->
+  <path d="M186 190 L248 206 L256 198 L264 206 L326 190 L318 242 L268 252 L256 240 L244 252 L194 242 Z" fill="#09070D" stroke="url(#apex-gold)" stroke-width="2.5"/>
+  <polygon points="200,206 244,218 238,232 206,226" fill="#EF4444" filter="url(#apex-glow)"/>
+  <polygon points="312,206 268,218 274,232 306,226" fill="#F59E0B" filter="url(#apex-glow)"/>
+  <!-- Targeting Monocle Reticle -->
+  <circle cx="290" cy="218" r="15" fill="none" stroke="#FDE047" stroke-width="2" filter="url(#apex-glow)"/>
+
+  <!-- Rebreather Mask -->
+  <path d="M210 264 L256 276 L302 264 L290 326 L256 340 L222 326 Z" fill="#090D16" stroke="#475569" stroke-width="2"/>
+  <line x1="234" y1="292" x2="278" y2="292" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+  <line x1="240" y1="310" x2="272" y2="310" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/>
+
+  <circle cx="102" cy="142" r="3" fill="#FDE047"/>
+  <circle cx="408" cy="154" r="3" fill="#EF4444"/>
 </svg>
