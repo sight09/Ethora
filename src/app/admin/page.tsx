@@ -2,15 +2,22 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   ShieldAlert,
   CheckCircle2,
   XCircle,
+  Bell,
+  CreditCard,
+  Eye,
+  X,
 } from "lucide-react";
 import { useEthora } from "@/context/EthoraContext";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { getAuthHeaders } from "@/lib/authRole";
 import { SUPPORTED_GAMES } from "@/data/games";
+import { getEvidenceForDispute } from "@/data/mockEvidence";
+import type { DisputeReport } from "@/data/mockData";
 
 interface VerificationItem {
   id: string;
@@ -29,13 +36,20 @@ export default function AdminConsolePage() {
     gamers,
     tournaments,
     disputes,
+    notifications,
+    markAllNotificationsRead,
+    updateRegistrationStatus,
     resolveDispute,
     currentSession,
     refreshOrganizations,
     refreshGamers,
+    refreshTournaments,
+    refreshNotifications,
   } = useEthora();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "verifications" | "disputes" | "audit">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "payments" | "verifications" | "disputes" | "audit">("payments");
+  const [entryFilter, setEntryFilter] = useState<"pending" | "all" | "approved" | "rejected">("pending");
+  const [previewDispute, setPreviewDispute] = useState<DisputeReport | null>(null);
 
   const [verificationQueue, setVerificationQueue] = useState<VerificationItem[]>([
     {
@@ -58,7 +72,7 @@ export default function AdminConsolePage() {
     },
   ]);
 
-  // Fetch real verification queue from SQLite
+  // Fetch live verification queue, tournaments, and admin notifications from DB
   useEffect(() => {
     fetch("/api/admin/verifications")
       .then((res) => res.json())
@@ -68,7 +82,26 @@ export default function AdminConsolePage() {
         }
       })
       .catch(() => {});
+    refreshTournaments();
+    refreshNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const allEntries = tournaments.flatMap((t) =>
+    (t.registrations || []).map((r) => ({
+      ...r,
+      tournamentTitle: t.title,
+      tournamentGame: t.gameName,
+      entryFeeETB: t.entryFeeETB,
+    }))
+  );
+  const pendingEntries = allEntries.filter((e) => e.status === "pending");
+  const visibleEntries = allEntries.filter((e) =>
+    entryFilter === "all" ? true : e.status === entryFilter
+  );
+  const unreadPaymentAlerts = notifications.filter(
+    (n) => !n.read && (n.type === "payment" || n.type === "tournament")
+  );
 
   const handleApproveVerification = (id: string) => {
     // Optimistic UI update
@@ -147,7 +180,63 @@ export default function AdminConsolePage() {
         </div>
       </div>
 
-      {/* 2. ADMIN METRICS */}
+      {/* 2. ADMIN PAYMENT & NOTIFICATION ALERTS */}
+      {(unreadPaymentAlerts.length > 0 || pendingEntries.length > 0) && (
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-4 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 shrink-0">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-emerald-200">
+                  Admin Payment &amp; Entry Alerts ({pendingEntries.length} pending approval)
+                </h2>
+                <p className="text-xs text-slate-300">
+                  Review Telebirr &amp; Chapa payments below and approve gamers to enter tournaments.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {unreadPaymentAlerts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllNotificationsRead}
+                  className="px-3 py-1.5 rounded-lg border border-emerald-500/30 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/10"
+                >
+                  Mark Alerts Read
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab("payments")}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+              >
+                Review Entries ({pendingEntries.length})
+              </button>
+            </div>
+          </div>
+
+          {unreadPaymentAlerts.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {unreadPaymentAlerts.slice(0, 4).map((alert) => (
+                <div
+                  key={alert.id}
+                  className="p-2.5 rounded-xl bg-[#0E111A] border border-emerald-500/25 text-xs flex items-start justify-between gap-2"
+                >
+                  <div>
+                    <span className="font-bold text-white block">{alert.title}</span>
+                    <span className="text-[11px] text-slate-300">{alert.message}</span>
+                  </div>
+                  <span className="text-[10px] text-emerald-400 font-mono shrink-0">{alert.time}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. ADMIN METRICS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl border border-[#232A42] bg-[#0E111A] space-y-1">
           <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Athletes</span>
@@ -180,9 +269,10 @@ export default function AdminConsolePage() {
       <div className="flex items-center gap-2 border-b border-[#232A42] pb-1 overflow-x-auto">
         {(
           [
-            { id: "overview", label: "System Health & Games" },
-            { id: "verifications", label: `Athlete Verifications (${(verificationQueue || []).filter(v => v.status === "pending").length})` },
+            { id: "payments", label: `Payments & Entries (${pendingEntries.length})` },
+            { id: "verifications", label: `Verifications (${(verificationQueue || []).filter(v => v.status === "pending").length})` },
             { id: "disputes", label: `Fair Play Disputes (${(disputes || []).filter(d => d.status === "open").length})` },
+            { id: "overview", label: "System Health & Games" },
             { id: "audit", label: "Security & Audit Logs" },
           ] as const
         ).map((t) => (
@@ -199,6 +289,123 @@ export default function AdminConsolePage() {
           </button>
         ))}
       </div>
+
+      {/* 3.5 PAYMENTS & TOURNAMENT ENTRIES APPROVAL TAB */}
+      {activeTab === "payments" && (
+        <div className="rounded-2xl border border-[#232A42] bg-[#0E111A] p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-white font-mono flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-emerald-400" />
+                TELEBIRR &amp; CHAPA ENTRY APPROVAL QUEUE
+              </h3>
+              <p className="text-xs text-slate-400">
+                Verify Telebirr, Chapa, and CBE Birr transaction receipts and approve gamers to enter competitions.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(["pending", "all", "approved", "rejected"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setEntryFilter(f)}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase transition ${
+                    entryFilter === f
+                      ? "bg-emerald-600 text-white"
+                      : "bg-[#141826] text-slate-400 hover:text-white border border-[#232A42]"
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {visibleEntries.length === 0 ? (
+            <div className="p-8 rounded-xl border border-[#232A42] bg-[#141826] text-center text-xs text-slate-400">
+              No {entryFilter === "all" ? "" : entryFilter} tournament entry payments right now.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {visibleEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="p-4 rounded-xl border border-[#232A42] bg-[#141826] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-white font-mono">{entry.gamerTag}</span>
+                      <span className="text-xs text-slate-400">({entry.realName} • IGN: {entry.inGameName})</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-violet-950 text-violet-300 border border-violet-700/40">
+                        {entry.tournamentTitle}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-wrap text-xs">
+                      <span
+                        className={`px-2 py-0.5 rounded font-mono font-bold ${
+                          entry.paymentStatus === "paid"
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                            : "bg-slate-800 text-slate-300 border border-slate-700"
+                        }`}
+                      >
+                        {entry.paymentMethod || "Free Entry"} · {entry.amountETB ? `ETB ${entry.amountETB}` : "0 ETB"}
+                      </span>
+                      {entry.transactionRef && (
+                        <span className="font-mono text-cyan-300 text-[11px]">
+                          Ref: {entry.transactionRef}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-slate-400">
+                        Submitted: {entry.registeredAt}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {entry.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateRegistrationStatus(entry.tournamentId, entry.id, "approved", true);
+                            markAllNotificationsRead();
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Verify Payment &amp; Approve</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateRegistrationStatus(entry.tournamentId, entry.id, "rejected")
+                          }
+                          className="px-3.5 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold transition flex items-center gap-1"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Reject</span>
+                        </button>
+                      </>
+                    ) : (
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold uppercase font-mono ${
+                          entry.status === "approved"
+                            ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                            : "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                        }`}
+                      >
+                        {entry.status}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 4. VERIFICATIONS TAB */}
       {activeTab === "verifications" && (
@@ -353,16 +560,32 @@ export default function AdminConsolePage() {
                       <span>
                         Accused: <strong className="text-rose-300">{d.accusedTag}</strong>
                       </span>
-                      {d.evidenceUrl && (
-                        <a
-                          href={d.evidenceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-cyan-400 hover:underline font-mono"
-                        >
-                          View Evidence →
-                        </a>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPreviewDispute(d)}
+                        className="inline-flex items-center gap-1 text-emerald-400 hover:underline font-mono font-bold"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Inspect Evidence
+                      </button>
+                      <Link
+                        href={
+                          d.evidenceUrl && !d.evidenceUrl.includes("ethora.et/evidence")
+                            ? d.evidenceUrl
+                            : `/evidence/${d.id}`
+                        }
+                        target={
+                          d.evidenceUrl &&
+                          d.evidenceUrl.startsWith("http") &&
+                          !d.evidenceUrl.includes("ethora.et/evidence")
+                            ? "_blank"
+                            : undefined
+                        }
+                        rel="noopener noreferrer"
+                        className="text-cyan-400 hover:underline font-mono"
+                      >
+                        Full Evidence Dossier →
+                      </Link>
                     </div>
                   </div>
 
@@ -400,6 +623,86 @@ export default function AdminConsolePage() {
           )}
         </div>
       )}
+
+      {/* Quick Evidence Inspection Modal */}
+      {previewDispute && (() => {
+        const dossier = getEvidenceForDispute(previewDispute);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="w-full max-w-3xl rounded-2xl border border-[#232A42] bg-[#0E111A] p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="flex items-start justify-between gap-4 border-b border-[#232A42] pb-3">
+                <div>
+                  <span className="text-[10px] font-mono uppercase text-cyan-400">
+                    Case #{previewDispute.id.toUpperCase()} • {dossier.captureSource}
+                  </span>
+                  <h4 className="text-lg font-black text-white mt-0.5">{dossier.title}</h4>
+                  <p className="text-xs text-slate-400 font-mono">
+                    {previewDispute.reporterTag} vs {previewDispute.accusedTag} • {previewDispute.reason}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDispute(null)}
+                  className="p-2 rounded-lg bg-[#141826] border border-[#232A42] text-slate-400 hover:text-white"
+                  aria-label="Close evidence preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="rounded-xl overflow-hidden border border-[#232A42] bg-[#080B12]">
+                <img src={dossier.screenshotUrl} alt={dossier.title} className="w-full h-auto block" />
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">{dossier.summary}</p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {dossier.highlights.map((h) => (
+                  <div key={h.label} className="p-2.5 rounded-xl bg-[#141826] border border-[#232A42]">
+                    <div className="text-[10px] font-mono text-slate-400 uppercase">{h.label}</div>
+                    <div className="text-xs font-bold font-mono text-white mt-0.5">{h.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#232A42]">
+                <Link
+                  href={`/evidence/${previewDispute.id}`}
+                  className="text-xs font-mono font-bold text-cyan-400 hover:underline"
+                >
+                  Open Full Telemetry Dossier →
+                </Link>
+                <div className="flex items-center gap-2">
+                  {previewDispute.status === "open" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resolveDispute(previewDispute.id, "upheld", "Dispute upheld; -15 Fair Play Trust applied");
+                          setPreviewDispute(null);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition"
+                      >
+                        Uphold (-15 Trust)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resolveDispute(previewDispute.id, "dismissed", "Insufficient evidence; dismissed");
+                          setPreviewDispute(null);
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition"
+                      >
+                        Dismiss
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 6. AUDIT LOGS */}
       {activeTab === "audit" && (

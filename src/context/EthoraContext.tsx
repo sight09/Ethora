@@ -80,7 +80,7 @@ interface NotificationItem {
   title: string;
   message: string;
   time: string;
-  type: "tournament" | "rank" | "system" | "invite";
+  type: "tournament" | "rank" | "system" | "invite" | "payment";
   read: boolean;
 }
 
@@ -94,6 +94,8 @@ interface EthoraContextType {
   registerAccount: (data: SignUpPayload) => Promise<{ success: boolean; session?: UserSession; error?: string }>;
   refreshOrganizations: () => Promise<void>;
   refreshGamers: () => void;
+  refreshTournaments: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
   logout: () => void;
   signUpUser: (data: { name: string; tag: string; email: string; role: RoleType; password?: string; avatar?: string }) => UserSession;
   socialLogin: (
@@ -119,7 +121,7 @@ interface EthoraContextType {
       transactionRef: string;
       amountETB: number;
     }
-  ) => boolean;
+  ) => Promise<{ success: boolean; error?: string }>;
   cancelRegistration: (tournamentId: string) => void;
   updateRegistrationStatus: (
     tournamentId: string,
@@ -899,11 +901,47 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { ...getAuthHeaders(currentSession) },
+    }).catch(() => {});
   };
 
   const unreadNotificationCount = notifications.filter((n) => !n.read).length;
 
-  const registerForTournament = (
+  const refreshTournaments = async () => {
+    try {
+      const res = await fetch("/api/tournaments");
+      const data = await res.json();
+      if (data.success && Array.isArray(data.tournaments)) {
+        const safeTournaments = data.tournaments.map((t: Tournament) => ({
+          ...t,
+          registrations: Array.isArray(t.registrations) ? t.registrations : [],
+          rules: Array.isArray(t.rules) ? t.rules : [],
+          schedule: Array.isArray(t.schedule) ? t.schedule : [],
+          brackets: Array.isArray(t.brackets) ? t.brackets : [],
+        }));
+        saveTournamentsState(safeTournaments);
+      }
+    } catch { }
+  };
+
+  const refreshNotifications = async () => {
+    if (currentSession.role === "guest") return;
+    try {
+      const res = await fetch("/api/notifications", {
+        headers: { ...getAuthHeaders(currentSession) },
+      });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.notifications) && data.notifications.length > 0) {
+        setNotifications(data.notifications);
+      } else if (data.success && currentSession.role === "admin") {
+        setNotifications(data.notifications || []);
+      }
+    } catch { }
+  };
+
+  const registerForTournament = async (
     tournamentId: string,
     inGameName: string,
     paymentDetails?: {
@@ -912,14 +950,20 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       transactionRef: string;
       amountETB: number;
     }
-  ): boolean => {
-    if (!currentUser) return false;
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!currentUser) {
+      return { success: false, error: "Please sign in as a Gamer to register." };
+    }
 
     const tournament = tournaments.find((t) => t.id === tournamentId);
-    if (!tournament) return false;
+    if (!tournament) {
+      return { success: false, error: "Tournament not found." };
+    }
 
     const existingReg = tournament.registrations.find((r) => r.gamerId === currentUser.id);
-    if (existingReg) return false;
+    if (existingReg) {
+      return { success: false, error: "You have already registered for this tournament." };
+    }
 
     const isPaid = paymentDetails?.paymentStatus === "paid";
 
@@ -931,12 +975,13 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       realName: currentUser.realName,
       avatar: currentUser.avatar,
       ethoraId: currentUser.ethoraId,
-      inGameName,
+      inGameName: inGameName.trim() || currentUser.gamerTag,
       rankTier: currentUser.connectedGames[0]?.rankTier || "Diamond",
       location: `${currentUser.location.woredaName}, ${currentUser.location.regionName}`,
       registeredAt: new Date().toISOString().split("T")[0],
-      status: isPaid ? "approved" : "pending",
-      checkInStatus: isPaid,
+      // Always start pending until Admin/Organizer reviews payment and approves slot
+      status: "pending",
+      checkInStatus: false,
       paymentStatus: paymentDetails?.paymentStatus || "free",
       paymentMethod: paymentDetails?.paymentMethod || "Direct",
       transactionRef: paymentDetails?.transactionRef || `ET-REG-${Date.now().toString().slice(-6)}`,
@@ -944,41 +989,48 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       paidAt: isPaid ? new Date().toISOString() : undefined,
     };
 
-    const updatedTournaments = tournaments.map((t) => {
-      if (t.id === tournamentId) {
-        return {
-          ...t,
-          registeredCount: t.registeredCount + 1,
-          registrations: [newRegistration, ...t.registrations],
-        };
+    try {
+      const res = await fetch(`/api/tournaments/${tournamentId}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
+        body: JSON.stringify(newRegistration),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || "Could not save registration." };
       }
-      return t;
-    });
 
-    saveTournamentsState(updatedTournaments);
+      const savedReg = (data.registration as TournamentRegistration) || newRegistration;
+      const updatedTournaments = tournaments.map((t) => {
+        if (t.id === tournamentId) {
+          return {
+            ...t,
+            registeredCount: t.registeredCount + 1,
+            registrations: [savedReg, ...t.registrations],
+          };
+        }
+        return t;
+      });
+      saveTournamentsState(updatedTournaments);
 
-    // Asynchronously sync registration to SQLite database
-    fetch(`/api/tournaments/${tournamentId}/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders(currentSession) },
-      body: JSON.stringify(newRegistration),
-    }).catch(() => {});
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          title: isPaid ? "Payment Sent · Awaiting Admin Approval" : "Registration Submitted",
+          message: isPaid
+            ? `Sent ETB ${paymentDetails?.amountETB} via ${paymentDetails?.paymentMethod} (Ref: ${paymentDetails?.transactionRef}). Admin has been notified to approve your entry.`
+            : `Your registration for "${tournament.title}" was submitted and is pending Admin approval.`,
+          time: "Just now",
+          type: isPaid ? "payment" : "tournament",
+          read: false,
+        },
+        ...prev,
+      ]);
 
-    setNotifications((prev) => [
-      {
-        id: `notif-${Date.now()}`,
-        title: isPaid ? "Entry Fee Verified & Approved" : "Registration Submitted",
-        message: isPaid
-          ? `Your entry fee of ETB ${paymentDetails?.amountETB} via ${paymentDetails?.paymentMethod} was confirmed! Ref: ${paymentDetails?.transactionRef}.`
-          : `Your registration for "${tournament.title}" was submitted and is pending review.`,
-        time: "Just now",
-        type: "tournament",
-        read: false,
-      },
-      ...prev,
-    ]);
-
-    return true;
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error submitting tournament registration." };
+    }
   };
 
   const cancelRegistration = (tournamentId: string) => {
@@ -1716,7 +1768,21 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       document.cookie = `ethora_role=${currentSession.role}; path=/; SameSite=Lax`;
     } catch { }
-  }, [currentSession.role, isInitialized]);
+    if (currentSession.role !== "guest") {
+      fetch("/api/notifications", {
+        headers: { ...getAuthHeaders(currentSession) },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && Array.isArray(data.notifications)) {
+            if (currentSession.role === "admin" || data.notifications.length > 0) {
+              setNotifications(data.notifications);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [currentSession, isInitialized]);
 
   const isAuthenticated = currentSession.role !== "guest" && Boolean(currentSession.email || currentSession.gamerId);
 
@@ -1732,6 +1798,8 @@ export const EthoraProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         registerAccount,
         refreshOrganizations,
         refreshGamers: refreshGamersFromApi,
+        refreshTournaments,
+        refreshNotifications,
         logout,
         signUpUser,
         socialLogin,

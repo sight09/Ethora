@@ -2,19 +2,34 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { canAccessAdmin } from "@/lib/authRole";
 import { getServerRole } from "@/lib/sessionAuth";
+import { ensureDbSeeded } from "@/lib/bootstrapDb";
 
 export const dynamic = "force-dynamic";
+
+function normalizeEvidenceUrl(id: string, rawUrl?: string | null): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed || trimmed.includes("ethora.et/evidence")) {
+    return `/evidence/${id}`;
+  }
+  return trimmed;
+}
 
 // GET /api/disputes - Fetch Fair Play & Match Dispute reports
 export async function GET(req: Request) {
   try {
+    await ensureDbSeeded();
     const { searchParams } = new URL(req.url);
     const tournamentId = searchParams.get("tournamentId");
 
-    const disputes = await prisma.disputeReport.findMany({
+    const rawDisputes = await prisma.disputeReport.findMany({
       where: tournamentId ? { tournamentId } : undefined,
       orderBy: { createdAt: "desc" },
     });
+
+    const disputes = rawDisputes.map((d) => ({
+      ...d,
+      evidenceUrl: normalizeEvidenceUrl(d.id, d.evidenceUrl),
+    }));
 
     return NextResponse.json({ success: true, disputes });
   } catch (error) {
@@ -29,6 +44,7 @@ export async function GET(req: Request) {
 // POST /api/disputes - Submit a new Fair Play or Match Dispute report
 export async function POST(req: Request) {
   try {
+    await ensureDbSeeded();
     const callerRole = getServerRole(req);
     if (callerRole === "guest") {
       return NextResponse.json(
@@ -58,9 +74,10 @@ export async function POST(req: Request) {
       );
     }
 
+    const disputeId = body.id || `disp-${Date.now()}`;
     const created = await prisma.disputeReport.create({
       data: {
-        id: body.id || `disp-${Date.now()}`,
+        id: disputeId,
         tournamentId,
         tournamentTitle: tournamentTitle || "Sanctioned Tournament",
         matchId,
@@ -69,7 +86,7 @@ export async function POST(req: Request) {
         reporterTag,
         accusedTag,
         reason,
-        evidenceUrl: evidenceUrl || null,
+        evidenceUrl: normalizeEvidenceUrl(disputeId, evidenceUrl),
         details: details || "",
         status: "open",
       },

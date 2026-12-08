@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" rx="16" fill="#0A0D14"/>
+  <rect x="16" y="16" width="928" height="508" rx="12" fill="#111624" stroke="#26304B" stroke-width="2"/>
+  <rect x="16" y="16" width="928" height="54" rx="12" fill="#161D30"/>
+  <text x="40" y="49" fill="#FBBF24" font-family="monospace" font-size="16" font-weight="bold">TEKKEN 8 // FRAME INPUT &amp; MACRO TIMING INSPECTOR</text>
+  <rect x="690" y="28" width="234" height="30" rx="6" fill="#7F1D1D" stroke="#EF4444"/>
+  <text x="708" y="48" fill="#FECACA" font-family="monospace" font-size="13" font-weight="bold">ANOMALY: 0.00ms VARIANCE</text>
+
+  <rect x="40" y="92" width="880" height="340" rx="10" fill="#0D121F" stroke="#26304B"/>
+  <text x="64" y="126" fill="#22D3EE" font-family="monospace" font-size="15" font-weight="bold">ROUND 3 REPLAY LOG — ADAMA OPEN CHAMPIONSHIP (#TK8-ADAMA-R2-M4)</text>
+
+  <rect x="64" y="148" width="832" height="48" rx="6" fill="#141B2D"/>
+  <text x="82" y="177" fill="#E2E8F0" font-family="monospace" font-size="14">Frame 0412: f (1f) -> n (1f) -> d (1f) -> df+2 (1f)   [EWGF]   Δt = 16.67ms</text>
+  <rect x="64" y="206" width="832" height="48" rx="6" fill="#141B2D"/>
+  <text x="82" y="235" fill="#E2E8F0" font-family="monospace" font-size="14">Frame 0458: f (1f) -> n (1f) -> d (1f) -> df+2 (1f)   [EWGF]   Δt = 16.67ms</text>
+  <rect x="64" y="264" width="832" height="48" rx="6" fill="#450A0A" stroke="#EF4444"/>
+  <text x="82" y="293" fill="#FCA5A5" font-family="monospace" font-size="14" font-weight="bold">Frames 0412..0980: 14 CONSECUTIVE IDENTICAL 1-FRAME MACRO INPUTS (0.00ms JITTER)</text>
+  <rect x="64" y="328" width="832" height="80" rx="6" fill="#090D16" stroke="#334155"/>
+  <text x="82" y="358" fill="#FBBF24" font-family="monospace" font-size="14">HID DEVICE AUDIT: Non-standard USB script polling signature detected on Player 2 slot (RiftShadow).</text>
+  <text x="82" y="386" fill="#94A3B8" font-family="monospace" font-size="13">Reporter: AdamaKing   |   Accused: RiftShadow   |   Rule Ref: Section 4.2 Prohibited Hardware Macros</text>
+
+  <rect x="40" y="452" width="880" height="50" rx="8" fill="#090D16" stroke="#26304B"/>
+  <text x="60" y="482" fill="#94A3B8" font-family="monospace" font-size="13">NODE: bn-adama-lan-node-02 • VERIFICATION HASH: 7D1A6F92E4B0</text>
+</svg>

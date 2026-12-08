@@ -62,6 +62,34 @@ export async function PATCH(
       data: updateData,
     });
 
+    // Notify the gamer when Admin/Organizer approves or declines their tournament entry
+    if (status === "approved" || status === "rejected") {
+      try {
+        const tourn = await prisma.tournament.findUnique({
+          where: { id: tournamentId },
+          select: { title: true },
+        });
+        await prisma.notification.create({
+          data: {
+            id: `notif-reg-${Date.now()}`,
+            userId: existing.gamerId,
+            title:
+              status === "approved"
+                ? "Tournament Registration Approved!"
+                : "Tournament Registration Declined",
+            message:
+              status === "approved"
+                ? `Your payment (${existing.transactionRef || "verified"}) and entry for "${tourn?.title || tournamentId}" were approved by Admin. You are cleared to compete!`
+                : `Your registration for "${tourn?.title || tournamentId}" was declined after review.`,
+            type: "tournament",
+            read: false,
+          },
+        });
+      } catch (notifErr) {
+        console.warn("Could not persist gamer registration notification:", notifErr);
+      }
+    }
+
     return NextResponse.json({ success: true, registration: updated });
   } catch (error) {
     console.error("Failed to update registration status in SQLite:", error);

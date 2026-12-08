@@ -334,12 +334,37 @@ export default function TournamentDetailPage() {
 
             {/* Registration Action */}
             {userRegistration ? (
-              <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-center space-y-1">
-                <div className="flex items-center justify-center gap-1.5 text-emerald-400 text-xs font-bold uppercase font-mono">
+              <div
+                className={`p-3.5 rounded-xl border text-center space-y-1 ${
+                  userRegistration.status === "approved"
+                    ? "border-emerald-500/40 bg-emerald-500/10"
+                    : userRegistration.status === "rejected"
+                    ? "border-rose-500/40 bg-rose-500/10"
+                    : "border-amber-500/40 bg-amber-500/10"
+                }`}
+              >
+                <div
+                  className={`flex items-center justify-center gap-1.5 text-xs font-bold uppercase font-mono ${
+                    userRegistration.status === "approved"
+                      ? "text-emerald-400"
+                      : userRegistration.status === "rejected"
+                      ? "text-rose-400"
+                      : "text-amber-300"
+                  }`}
+                >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Application: {userRegistration.status}</span>
+                  <span>
+                    {userRegistration.status === "pending" && userRegistration.paymentStatus === "paid"
+                      ? "Payment Sent · Pending Admin"
+                      : `Application: ${userRegistration.status}`}
+                  </span>
                 </div>
                 <p className="text-[11px] text-slate-300">IGN: {userRegistration.inGameName}</p>
+                {userRegistration.transactionRef && (
+                  <p className="text-[10px] text-cyan-300 font-mono">
+                    {userRegistration.paymentMethod} • {userRegistration.transactionRef}
+                  </p>
+                )}
                 {userRegistration.status === "pending" && (
                   <button
                     onClick={() => cancelRegistration(tournament.id)}
@@ -360,10 +385,13 @@ export default function TournamentDetailPage() {
             ) : canCompete ? (
               <button
                 onClick={() => {
-                  if (currentUser) {
-                    setInGameName(currentUser.connectedGames[0]?.inGameName || "");
-                    setRegisterModalOpen(true);
-                  }
+                  setInGameName(
+                    currentUser?.connectedGames?.[0]?.inGameName ||
+                      currentUser?.gamerTag ||
+                      currentSession.tag ||
+                      ""
+                  );
+                  setRegisterModalOpen(true);
                 }}
                 className="px-6 py-4 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white font-black text-xs uppercase tracking-wider shadow-glow-violet transition flex items-center justify-center gap-2"
               >
@@ -434,11 +462,10 @@ export default function TournamentDetailPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition whitespace-nowrap ${
-                  isActive
-                    ? "bg-violet-600 text-white shadow-glow-violet"
-                    : "text-slate-400 hover:text-white hover:bg-[#141826]"
-                }`}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition whitespace-nowrap ${isActive
+                  ? "bg-violet-600 text-white shadow-glow-violet"
+                  : "text-slate-400 hover:text-white hover:bg-[#141826]"
+                  }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
@@ -512,11 +539,10 @@ export default function TournamentDetailPage() {
 
                       {/* Participant 1 */}
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg ${
-                          m.participant1.isWinner
-                            ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
-                            : "bg-[#141826] text-slate-300"
-                        }`}
+                        className={`flex items-center justify-between p-2 rounded-lg ${m.participant1.isWinner
+                          ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
+                          : "bg-[#141826] text-slate-300"
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <img
@@ -531,11 +557,10 @@ export default function TournamentDetailPage() {
 
                       {/* Participant 2 */}
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg ${
-                          m.participant2.isWinner
-                            ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
-                            : "bg-[#141826] text-slate-300"
-                        }`}
+                        className={`flex items-center justify-between p-2 rounded-lg ${m.participant2.isWinner
+                          ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
+                          : "bg-[#141826] text-slate-300"
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <img
@@ -581,11 +606,10 @@ export default function TournamentDetailPage() {
                       </div>
 
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg ${
-                          m.participant1.isWinner
-                            ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
-                            : "bg-[#141826] text-slate-300"
-                        }`}
+                        className={`flex items-center justify-between p-2 rounded-lg ${m.participant1.isWinner
+                          ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
+                          : "bg-[#141826] text-slate-300"
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <img
@@ -599,11 +623,10 @@ export default function TournamentDetailPage() {
                       </div>
 
                       <div
-                        className={`flex items-center justify-between p-2 rounded-lg ${
-                          m.participant2.isWinner
-                            ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
-                            : "bg-[#141826] text-slate-300"
-                        }`}
+                        className={`flex items-center justify-between p-2 rounded-lg ${m.participant2.isWinner
+                          ? "bg-emerald-950/30 border border-emerald-500/40 text-white font-bold"
+                          : "bg-[#141826] text-slate-300"
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <img
@@ -723,13 +746,12 @@ export default function TournamentDetailPage() {
 
                   <div className="text-right shrink-0 space-y-1">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase inline-block ${
-                        reg.status === "approved"
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : reg.status === "pending"
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase inline-block ${reg.status === "approved"
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : reg.status === "pending"
                           ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
                           : "bg-slate-800 text-slate-400"
-                      }`}
+                        }`}
                     >
                       {reg.status}
                     </span>
@@ -805,21 +827,21 @@ export default function TournamentDetailPage() {
         )}
       </div>
 
-      {/* ETHIOPIAN TELEBIRR & CBE BIRR CHECKOUT & DIGITAL ENTRY PASS MODAL */}
+      {/* ETHIOPIAN TELEBIRR, CHAPA & CBE BIRR CHECKOUT & DIGITAL ENTRY PASS MODAL */}
       <EthiopianCheckoutModal
         isOpen={registerModalOpen}
         onClose={() => setRegisterModalOpen(false)}
         tournament={tournament}
-        gamerTag={currentUser?.gamerTag || "Competitor"}
+        gamerTag={currentUser?.gamerTag || currentSession.tag || "Competitor"}
         initialInGameName={inGameName}
-        onConfirmRegistration={(paymentDetails) => {
+        onConfirmRegistration={(paymentDetails) =>
           registerForTournament(tournament.id, paymentDetails.inGameName, {
             paymentStatus: paymentDetails.paymentStatus,
             paymentMethod: paymentDetails.paymentMethod,
             transactionRef: paymentDetails.transactionRef,
             amountETB: paymentDetails.amountETB,
-          });
-        }}
+          })
+        }
       />
 
       {/* LIVE MATCH ROOM & DISPUTE REPORTING MODAL */}
@@ -834,13 +856,12 @@ export default function TournamentDetailPage() {
                     Round {activeMatch.round} • Match #{activeMatch.matchNumber}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                      activeMatch.status === "completed"
-                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                        : activeMatch.status === "in_progress"
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${activeMatch.status === "completed"
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                      : activeMatch.status === "in_progress"
                         ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
                         : "bg-slate-800 text-slate-300"
-                    }`}
+                      }`}
                   >
                     {activeMatch.status === "in_progress" ? "● LIVE MATCH ROOM" : activeMatch.status.toUpperCase()}
                   </span>
@@ -893,11 +914,10 @@ export default function TournamentDetailPage() {
                 return (
                   <div
                     key={p.id || idx}
-                    className={`p-3 rounded-xl border ${
-                      p.isWinner
-                        ? "border-emerald-500/50 bg-emerald-950/20"
-                        : "border-[#232A42] bg-[#141826]"
-                    } flex items-center gap-2.5`}
+                    className={`p-3 rounded-xl border ${p.isWinner
+                      ? "border-emerald-500/50 bg-emerald-950/20"
+                      : "border-[#232A42] bg-[#141826]"
+                      } flex items-center gap-2.5`}
                   >
                     <img src={p.avatar} alt={p.name} className="w-9 h-9 rounded-lg object-cover" />
                     <div className="min-w-0 flex-1">
@@ -1059,11 +1079,10 @@ export default function TournamentDetailPage() {
                   type="button"
                   disabled={!canCompete && !isOrganizer}
                   onClick={() => handleConfirmMatchProof(1)}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
-                    activeMatch.confirmedByP1
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                      : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${activeMatch.confirmedByP1
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
+                    } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <span className="truncate">{activeMatch.participant1.name}</span>
                   <span>{activeMatch.confirmedByP1 ? "Confirmed ✓" : "Confirm Result"}</span>
@@ -1072,11 +1091,10 @@ export default function TournamentDetailPage() {
                   type="button"
                   disabled={!canCompete && !isOrganizer}
                   onClick={() => handleConfirmMatchProof(2)}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${
-                    activeMatch.confirmedByP2
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                      : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-between ${activeMatch.confirmedByP2
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    : "border-[#232A42] bg-[#141826] text-slate-300 hover:border-emerald-500/40"
+                    } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <span className="truncate">{activeMatch.participant2.name}</span>
                   <span>{activeMatch.confirmedByP2 ? "Confirmed ✓" : "Confirm Result"}</span>
@@ -1194,12 +1212,21 @@ export default function TournamentDetailPage() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase text-slate-300 block mb-1">Evidence Screenshot / Clip Link (Optional)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] uppercase text-slate-300">Evidence Screenshot / Telemetry Packet</label>
+                    <button
+                      type="button"
+                      onClick={() => setDisputeEvidence("/evidence/disp-1")}
+                      className="text-[10px] font-mono text-cyan-400 hover:underline"
+                    >
+                      Attach Sample Match Proof
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={disputeEvidence}
                     onChange={(e) => setDisputeEvidence(e.target.value)}
-                    placeholder="https://... (Telegram / Imgur / Drive screenshot link)"
+                    placeholder="Leave blank to auto-generate ETHORA evidence packet (or paste URL)"
                     className="w-full px-3 py-2 rounded-lg bg-[#0E111A] border border-[#232A42] text-xs text-white"
                   />
                 </div>

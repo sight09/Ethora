@@ -68,6 +68,7 @@ body {
     width: 0px;
     height: 0px;
   }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -152,7 +153,7 @@ body {
 
   .cyber-grid-pattern {
     background-size: 40px 40px;
-    background-image: 
+    background-image:
       linear-gradient(to right, rgba(168, 85, 247, 0.04) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
   }
@@ -164,6 +165,7 @@ body {
     0% {
       opacity: 0;
     }
+
     100% {
       opacity: 1;
     }
@@ -174,6 +176,7 @@ body {
       opacity: 0.55;
       transform: scale(1.03);
     }
+
     100% {
       opacity: 1;
       transform: scale(1);
@@ -185,6 +188,7 @@ body {
       opacity: 0;
       transform: translateY(-14px);
     }
+
     100% {
       opacity: 1;
       transform: translateY(0);
@@ -196,6 +200,7 @@ body {
       opacity: 0;
       transform: translateY(24px) scale(0.985);
     }
+
     100% {
       opacity: 1;
       transform: translateY(0) scale(1);
@@ -207,6 +212,7 @@ body {
       opacity: 0;
       transform: translateY(18px);
     }
+
     100% {
       opacity: 1;
       transform: translateY(0);

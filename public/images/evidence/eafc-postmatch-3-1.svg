@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" rx="16" fill="#0A0D14"/>
+  <rect x="16" y="16" width="928" height="508" rx="12" fill="#111624" stroke="#26304B" stroke-width="2"/>
+  <rect x="16" y="16" width="928" height="54" rx="12" fill="#161D30"/>
+  <text x="40" y="49" fill="#34D399" font-family="monospace" font-size="16" font-weight="bold">EA FC 24 // OFFICIAL POST-MATCH SCOREBOARD CAPTURE</text>
+  <rect x="705" y="28" width="218" height="30" rx="6" fill="#064E3B" stroke="#10B981"/>
+  <text x="723" y="48" fill="#A7F3D0" font-family="monospace" font-size="13" font-weight="bold">FULL TIME 90'+2' • VALID</text>
+
+  <!-- Scoreboard Hero -->
+  <rect x="60" y="96" width="840" height="170" rx="12" fill="#0D121F" stroke="#26304B"/>
+  <text x="120" y="148" fill="#FFFFFF" font-family="sans-serif" font-size="28" font-weight="bold">MekelleWolf</text>
+  <text x="120" y="178" fill="#34D399" font-family="monospace" font-size="14">HOME • REPORTER (ETH-MK-04)</text>
+
+  <rect x="400" y="122" width="160" height="82" rx="10" fill="#161D30" stroke="#22D3EE" stroke-width="2"/>
+  <text x="435" y="176" fill="#FFFFFF" font-family="monospace" font-size="44" font-weight="bold">3 - 1</text>
+
+  <text x="660" y="148" fill="#FFFFFF" font-family="sans-serif" font-size="28" font-weight="bold">DireGhost</text>
+  <text x="660" y="178" fill="#FB7185" font-family="monospace" font-size="14">AWAY • ACCUSED (ETH-DD-09)</text>
+
+  <!-- Match Stats -->
+  <rect x="60" y="290" width="840" height="145" rx="10" fill="#0D121F" stroke="#26304B"/>
+  <text x="85" y="325" fill="#22D3EE" font-family="monospace" font-size="14" font-weight="bold">VERIFIED MATCH STATS &amp; TELEMETRY</text>
+  <text x="85" y="358" fill="#E2E8F0" font-family="monospace" font-size="14">Goals: MekelleWolf 14', 58', 87'   |   DireGhost 41'</text>
+  <text x="85" y="388" fill="#E2E8F0" font-family="monospace" font-size="14">Possession: 56% vs 44%   |   Shots on Target: 8 vs 4</text>
+  <text x="85" y="418" fill="#34D399" font-family="monospace" font-size="14">Network Integrity: 0.00% Packet Loss • No Server Disconnect Detected</text>
+
+  <rect x="60" y="454" width="840" height="48" rx="8" fill="#090D16" stroke="#26304B"/>
+  <text x="80" y="483" fill="#94A3B8" font-family="monospace" font-size="13">NODE: ea-psn-addis-match-19 • SEMIFINAL #1 • ACCUSED CLAIMED 2-2 REPLAY (CONTRADICTED)</text>
+</svg>

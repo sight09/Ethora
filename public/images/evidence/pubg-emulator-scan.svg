@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" rx="16" fill="#0A0D14"/>
+  <rect x="16" y="16" width="928" height="508" rx="12" fill="#111624" stroke="#26304B" stroke-width="2"/>
+  <rect x="16" y="16" width="928" height="54" rx="12" fill="#161D30"/>
+  <text x="40" y="49" fill="#38BDF8" font-family="monospace" font-size="16" font-weight="bold">PUBG MOBILE // DEVICE INTEGRITY &amp; ROOM SPECTATOR LOG</text>
+  <rect x="678" y="28" width="246" height="30" rx="6" fill="#7F1D1D" stroke="#EF4444"/>
+  <text x="694" y="48" fill="#FECACA" font-family="monospace" font-size="13" font-weight="bold">ALERT: USB HID BRIDGE DETECTED</text>
+
+  <rect x="40" y="92" width="420" height="340" rx="10" fill="#0D121F" stroke="#26304B"/>
+  <text x="60" y="124" fill="#22D3EE" font-family="monospace" font-size="14" font-weight="bold">ERANGEL MATCH #3 • TELEMETRY SUMMARY</text>
+  <text x="60" y="164" fill="#E2E8F0" font-family="monospace" font-size="14">Room Mode: Mobile Touchscreen Only</text>
+  <text x="60" y="198" fill="#FB7185" font-family="monospace" font-size="14">Input Driver: External Mouse/KB Bridge</text>
+  <text x="60" y="232" fill="#FBBF24" font-family="monospace" font-size="14">Headshot Ratio: 84.6% (11 / 13 kills)</text>
+  <text x="60" y="266" fill="#E2E8F0" font-family="monospace" font-size="14">180° Flick Latency: 42ms (Non-Touch)</text>
+  <text x="60" y="300" fill="#94A3B8" font-family="monospace" font-size="14">Reporter: HawassaSniper</text>
+  <text x="60" y="334" fill="#94A3B8" font-family="monospace" font-size="14">Flagged Slot: #41 (SidamaPhantom)</text>
+
+  <rect x="480" y="92" width="440" height="340" rx="10" fill="#0D121F" stroke="#7F1D1D"/>
+  <text x="500" y="124" fill="#FB7185" font-family="monospace" font-size="14" font-weight="bold">SPECTATOR KILL-FEED &amp; ANTI-CHEAT SNAPSHOT</text>
+  <rect x="500" y="148" width="400" height="48" rx="6" fill="#141B2D"/>
+  <text x="516" y="177" fill="#E2E8F0" font-family="monospace" font-size="13">[21:13:09] SidamaPhantom -> HawassaSniper (M416 HS)</text>
+  <rect x="500" y="206" width="400" height="48" rx="6" fill="#141B2D"/>
+  <text x="516" y="235" fill="#E2E8F0" font-family="monospace" font-size="13">[21:13:14] SidamaPhantom -> LakeAwasa02 (M416 HS)</text>
+  <rect x="500" y="264" width="400" height="60" rx="6" fill="#450A0A" stroke="#EF4444"/>
+  <text x="516" y="290" fill="#FCA5A5" font-family="monospace" font-size="13" font-weight="bold">ANTI-CHEAT FLAG: Continuous raw pointer delta</text>
+  <text x="516" y="310" fill="#FCA5A5" font-family="monospace" font-size="12">exceeds multi-touch capacitive screen constraints.</text>
+
+  <rect x="40" y="452" width="880" height="50" rx="8" fill="#090D16" stroke="#26304B"/>
+  <text x="60" y="482" fill="#94A3B8" font-family="monospace" font-size="13">NODE: pubgm-ea-room-8821 • CAPTURED 2026-11-10 21:15:33 EAT • HASH: B3E8D41F90C2</text>
+</svg>

@@ -5,6 +5,7 @@ import {
   INITIAL_TEAMS,
   INITIAL_TOURNAMENTS,
 } from "@/data/mockData";
+import { INITIAL_DISPUTES_SEED } from "@/data/mockEvidence";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -221,6 +222,19 @@ export async function ensureDbSeeded(): Promise<void> {
               stats: JSON.stringify(tm.stats || {}),
               verified: true,
             },
+          });
+        }
+      }
+
+      // 5. Ensure Fair Play Disputes exist and normalize legacy dead ethora.et links
+      for (const d of INITIAL_DISPUTES_SEED) {
+        const existing = await prisma.disputeReport.findUnique({ where: { id: d.id } });
+        if (!existing) {
+          await prisma.disputeReport.create({ data: d });
+        } else if (existing.evidenceUrl && existing.evidenceUrl.includes("ethora.et/evidence")) {
+          await prisma.disputeReport.update({
+            where: { id: d.id },
+            data: { evidenceUrl: `/evidence/${d.id}` },
           });
         }
       }
