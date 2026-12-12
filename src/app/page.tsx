@@ -8,6 +8,7 @@ import { Users, Trophy, Globe, ChevronDown, Rocket, Crown, Play, Search, Menu, X
 import { useEthora } from "@/context/EthoraContext";
 import "./landing.css";
 import { EthiopiaInteractiveMap } from "@/components/ethiopia/EthiopiaInteractiveMap";
+import { FEATURED_AD_SLIDES } from "@/data/adConfig";
 
 interface Champion {
   rank: string;
@@ -190,29 +191,6 @@ function CrownIcon({ color }: { color: "gold" | "silver" | "bronze" }) {
     </svg>
   );
 }
-
-const features = [
-  {
-    icon: "♛",
-    title: "Epic tournaments",
-    text: "Compete in exciting tournaments, challenge other squads, and fight for the top spot.",
-  },
-  {
-    icon: "↗",
-    title: "Live rankings",
-    text: "Follow player progress, track your points, and see who is rising through the ranks.",
-  },
-  {
-    icon: "♧",
-    title: "Gaming community",
-    text: "Connect with players, build your squad, and grow Ethiopia's esports community.",
-  },
-  {
-    icon: "⬡",
-    title: "Fair competition",
-    text: "A trusted competitive space built around clear results and player achievement.",
-  },
-];
 
 export default function EthoraLandingPage() {
   const { gamers } = useEthora();
@@ -627,31 +605,33 @@ export default function EthoraLandingPage() {
         </div>
       </section>
 
-      {/* 4. FEATURES SECTION (MOVING SLOWLY FROM LEFT TO RIGHT) */}
-      <section className="features-section" id="community">
+      {/* 4. AUTO-SLIDING ADVERTISEMENT CAROUSEL (LEFT TO RIGHT WITH UPLOADED GAME IMAGES) */}
+      <section className="features-section" id="community" aria-label="Featured advertisement carousel">
         <div className="section-title">
           <p className="section-eyebrow">
-            <span>✦</span> MORE THAN A GAME — A COMMUNITY
+            <span>✦</span> FEATURED PARTNERS &amp; ETHIOPIAN GAMES
           </p>
           <h2>
-            WHY CHOOSE <span>ETHORA?</span>
+            SPONSORED <span>ARENA</span>
           </h2>
-          <p>Everything you need to compete, connect, and make your mark.</p>
+          <p>Discover featured games, studios, and brand partners across ETHORA.</p>
         </div>
 
-        {/* Continuous Auto-Sliding Feature Carousel (Left to Right) */}
+        {/* Continuous Auto-Sliding Image Advertisement Carousel */}
         <div className="features-slider-wrapper">
           <div className="features-track">
-            {[...features, ...features].map((feature, index) => (
-              <article
-                className="feature-card feature-card-slide"
-                key={`${feature.title}-${index}`}
+            {[...FEATURED_AD_SLIDES, ...FEATURED_AD_SLIDES].map((ad, index) => (
+              <div
+                className="ad-slide-card"
+                key={`${ad.id}-${index}`}
+                title={`${ad.title} — ${ad.studio}`}
               >
-                <div className="feature-icon">{feature.icon}</div>
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-                <span className="feature-index">0{(index % 4) + 1}</span>
-              </article>
+                <img
+                  src={ad.imageUrl}
+                  alt={ad.alt}
+                  className="ad-slide-img"
+                />
+              </div>
             ))}
           </div>
         </div>
